@@ -67,14 +67,18 @@ local function resolveIcon(iconNameOrId)
     if not iconNameOrId or iconNameOrId == "" then
         return "rbxassetid://98755624629571" -- Default: home
     end
-    if typeof(iconNameOrId) == "string" and string.sub(iconNameOrId, 1, 13) == "rbxassetid://" then
-        return iconNameOrId
-    end
     if typeof(iconNameOrId) == "number" then
         return "rbxassetid://" .. tostring(iconNameOrId)
     end
+    local str = tostring(iconNameOrId)
+    if string.sub(str, 1, 13) == "rbxassetid://" or string.sub(str, 1, 11) == "rbxasset://" or string.sub(str, 1, 7) == "http://" or string.sub(str, 1, 8) == "https://" then
+        return str
+    end
+    if string.match(str, "^%d+$") then
+        return "rbxassetid://" .. str
+    end
     if Icons and type(Icons.GetIcon) == "function" then
-        local found = Icons.GetIcon(iconNameOrId)
+        local found = Icons.GetIcon(str)
         if found and found ~= "" then
             return found
         end
@@ -133,9 +137,22 @@ local function UpdatePageCanvas(page)
     end
 
     local layoutH = (pList and pList.AbsoluteContentSize.Y > 0) and pList.AbsoluteContentSize.Y or 0
-    local totalHeight = math.max(computedTotal, layoutH)
-    local frameH = page.AbsoluteSize.Y > 0 and page.AbsoluteSize.Y or 248
-    page.CanvasSize = UDim2.new(0, 0, 0, math.max(totalHeight + 40, frameH))
+    local contentH = math.max(computedTotal, layoutH)
+    local pad = page:FindFirstChildOfClass("UIPadding")
+    local padTop = pad and pad.PaddingTop.Offset or 4
+    local padBottom = pad and pad.PaddingBottom.Offset or 16
+    local totalH = contentH + padTop + padBottom
+
+    local frameH = page.AbsoluteSize.Y > 0 and page.AbsoluteSize.Y or (page.Parent and page.Parent.AbsoluteSize.Y or 250)
+    if frameH <= 0 then frameH = 250 end
+
+    if totalH > frameH then
+        page.CanvasSize = UDim2.new(0, 0, 0, totalH + 8)
+        page.ScrollBarImageTransparency = 0.35
+    else
+        page.CanvasSize = UDim2.new(0, 0, 0, 0)
+        page.ScrollBarImageTransparency = 1
+    end
 end
 
 -- -----------------------------------------------------------------------------
@@ -404,13 +421,13 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     pageScroll.Position = UDim2.new(0, 0, 0, 0)
     pageScroll.BackgroundTransparency = 1
     pageScroll.BorderSizePixel = 0
-    pageScroll.ScrollBarThickness = 5
-    pageScroll.ScrollBarImageColor3 = accent
-    pageScroll.ScrollBarImageTransparency = 0.20
+    pageScroll.ScrollBarThickness = 4
+    pageScroll.ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255)
+    pageScroll.ScrollBarImageTransparency = 0.35
     pageScroll.VerticalScrollBarInset = Enum.ScrollBarInset.None
     pageScroll.ScrollingDirection = Enum.ScrollingDirection.Y
     pageScroll.ElasticBehavior = Enum.ElasticBehavior.Always
-    pageScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    pageScroll.AutomaticCanvasSize = Enum.AutomaticSize.None
     pageScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
     pageScroll.ClipsDescendants = true
     pageScroll.Visible = false
@@ -488,126 +505,155 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     Tab.AddSection = Tab.CreateSection
     Tab.CreateCard = Tab.CreateSection
 
-    local function getTarget(tab)
-        if tab.CurrentCard then
-            return tab.CurrentCard
+    local function normalizeTabCall(selfOrConfig, maybeConfig)
+        if type(selfOrConfig) == "table" and (selfOrConfig.Name or selfOrConfig.Title or selfOrConfig.Text or selfOrConfig.Range) and not (selfOrConfig.PageFrame or selfOrConfig.Sections) then
+            return Tab, selfOrConfig
         end
-        return tab.PageFrame
+        return Tab, maybeConfig or selfOrConfig or {}
     end
 
-    function Tab:CreateButton(btnConfig)
+    function Tab:SetIcon(newIcon)
+        if self.IconLabel then
+            self.IconLabel.Image = resolveIcon(newIcon)
+            self.IconLabel.Visible = true
+            if self.TitleLabel then
+                self.TitleLabel.Size = UDim2.new(1, -26, 1, 0)
+                self.TitleLabel.Position = UDim2.new(0, 25, 0, 0)
+            end
+        end
+    end
+
+    function Tab:CreateButton(maybeConfig, maybeExtra)
+        local tabObj, btnConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Buttons = getComponent("Buttons")
         if Buttons and Buttons.CreateButton then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Buttons.CreateButton(target, btnConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddButton = Tab.CreateButton
 
-    function Tab:CreateToggle(toggleConfig)
+    function Tab:CreateToggle(maybeConfig, maybeExtra)
+        local tabObj, toggleConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Toggles = getComponent("Toggles")
         if Toggles and Toggles.CreateToggle then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Toggles.CreateToggle(target, toggleConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddToggle = Tab.CreateToggle
 
-    function Tab:CreateSlider(sliderConfig)
+    function Tab:CreateSlider(maybeConfig, maybeExtra)
+        local tabObj, sliderConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Sliders = getComponent("Sliders")
         if Sliders and Sliders.CreateSlider then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Sliders.CreateSlider(target, sliderConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddSlider = Tab.CreateSlider
 
-    function Tab:CreateDropdown(dropConfig)
+    function Tab:CreateDropdown(maybeConfig, maybeExtra)
+        local tabObj, dropConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Dropdowns = getComponent("Dropdowns")
         if Dropdowns and Dropdowns.CreateDropdown then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Dropdowns.CreateDropdown(target, dropConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddDropdown = Tab.CreateDropdown
     Tab.AddChoice = Tab.CreateDropdown
 
-    function Tab:CreateInput(inputConfig)
+    function Tab:CreateInput(maybeConfig, maybeExtra)
+        local tabObj, inputConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Inputs = getComponent("Inputs")
         if Inputs and Inputs.CreateInput then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Inputs.CreateInput(target, inputConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddInput = Tab.CreateInput
 
-    function Tab:CreateKeybind(keybindConfig)
+    function Tab:CreateKeybind(maybeConfig, maybeExtra)
+        local tabObj, keybindConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Keybinds = getComponent("Keybinds")
         if Keybinds and Keybinds.CreateKeybind then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Keybinds.CreateKeybind(target, keybindConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddKeybind = Tab.CreateKeybind
 
-    function Tab:CreateColorPicker(colorConfig)
+    function Tab:CreateColorPicker(maybeConfig, maybeExtra)
+        local tabObj, colorConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Colorpickers = getComponent("Colorpickers")
         if Colorpickers and Colorpickers.CreateColorPicker then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Colorpickers.CreateColorPicker(target, colorConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddColorPicker = Tab.CreateColorPicker
 
-    function Tab:CreateLabel(labelText)
+    function Tab:CreateLabel(maybeText, maybeExtra)
+        local tabObj, labelText = normalizeTabCall(maybeText, maybeExtra)
         local Labels = getComponent("Labels")
         if Labels and Labels.CreateLabel then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Labels.CreateLabel(target, labelText)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddLabel = Tab.CreateLabel
 
-    function Tab:CreateParagraph(paragraphConfig)
+    function Tab:CreateParagraph(maybeConfig, maybeExtra)
+        local tabObj, paragraphConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Labels = getComponent("Labels")
         if Labels and Labels.CreateParagraph then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Labels.CreateParagraph(target, paragraphConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end

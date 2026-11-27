@@ -103,12 +103,22 @@ pcall(function()
     TabsModule = require(script.Parent.Tabs)
 end)
 
-local function resolveIcon(iconName)
-    if not iconName or iconName == "" then return "rbxassetid://98755624629571" end
-    if typeof(iconName) == "string" and string.sub(iconName, 1, 13) == "rbxassetid://" then return iconName end
+local function resolveIcon(iconName, defaultFallback)
+    defaultFallback = defaultFallback or "rbxassetid://98755624629571"
+    if not iconName or iconName == "" then return defaultFallback end
     if typeof(iconName) == "number" then return "rbxassetid://" .. tostring(iconName) end
-    if Icons and Icons.GetIcon then return Icons.GetIcon(iconName) end
-    return "rbxassetid://98755624629571"
+    local str = tostring(iconName)
+    if string.sub(str, 1, 13) == "rbxassetid://" or string.sub(str, 1, 11) == "rbxasset://" or string.sub(str, 1, 7) == "http://" or string.sub(str, 1, 8) == "https://" then
+        return str
+    end
+    if string.match(str, "^%d+$") then
+        return "rbxassetid://" .. str
+    end
+    if Icons and Icons.GetIcon then
+        local found = Icons.GetIcon(str)
+        if found and found ~= "" then return found end
+    end
+    return defaultFallback
 end
 
 local function getAccentColor()
@@ -157,9 +167,11 @@ function Window:New(config)
     FloatingOpen.Position = UDim2.new(0, 15, 0.20, 0)
     FloatingOpen.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
     FloatingOpen.BackgroundTransparency = 0.20
-    FloatingOpen.BorderSizePixel = 0
-    FloatingOpen.Image = config.CustomFABImage or "rbxassetid://93891873418133"
-    FloatingOpen.ScaleType = Enum.ScaleType.Crop
+    local fabIcon = resolveIcon(
+        config.MinimizeIcon or config.FABIcon or config.ToggleIcon or config.CustomFABImage or config.Icon,
+        "rbxassetid://93891873418133"
+    )
+    FloatingOpen.Image = fabIcon
     FloatingOpen.AutoButtonColor = false
     FloatingOpen.Active = true
     FloatingOpen.Selectable = true
@@ -569,7 +581,7 @@ function Window:New(config)
     -- 10. Right Page Container (Content Area)
     local PageContainer = Instance.new("Frame")
     PageContainer.Name = "PageContainer"
-    PageContainer.Size = UDim2.new(1, -120, 1, -52)
+    PageContainer.Size = UDim2.new(1, -120, 1, -48)
     PageContainer.Position = UDim2.new(0, 112, 0, 44)
     PageContainer.BackgroundTransparency = 1
     PageContainer.BorderSizePixel = 0
@@ -631,20 +643,17 @@ end
 
 function Window:SetIcon(iconAsset)
     if self.LogoBadge then
-        local icon = tostring(iconAsset or "")
-        local Icons = nil
-        pcall(function() Icons = require(script.Parent.Parent.Core.Icons) end)
-        if not Icons then
-            pcall(function() Icons = require(script.Parent.Icons) end)
-        end
-        if Icons and Icons.GetIcon then
-            local resolved = Icons.GetIcon(icon)
-            if resolved and resolved ~= "" then icon = resolved end
-        end
-        if string.match(icon, "^%d+$") then icon = "rbxassetid://" .. icon end
-        self.LogoBadge.Image = icon
+        self.LogoBadge.Image = resolveIcon(iconAsset, "rbxassetid://98755624629571")
     end
 end
+
+function Window:SetMinimizeIcon(iconAsset)
+    if self.FloatingOpen then
+        self.FloatingOpen.Image = resolveIcon(iconAsset, "rbxassetid://93891873418133")
+    end
+end
+Window.SetFABIcon = Window.SetMinimizeIcon
+Window.SetToggleIcon = Window.SetMinimizeIcon
 
 function Window:SetColor(color3, duration)
     if Theme and Theme.SetAccent then

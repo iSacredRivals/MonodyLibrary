@@ -2387,22 +2387,25 @@ end
 
 -- Helper function to resolve icon asset IDs
 function Icons.GetIcon(name)
-    if type(name) ~= "string" or name == "" then
+    if not name or name == "" then
         return Icons.DefaultFallback
     end
 
-    -- Already formatted as rbxassetid
-    if string.sub(name, 1, 13) == "rbxassetid://" then
-        return name
+    if type(name) == "number" then
+        return "rbxassetid://" .. tostring(name)
+    end
+
+    local str = tostring(name)
+    if string.sub(str, 1, 13) == "rbxassetid://" or string.sub(str, 1, 11) == "rbxasset://" or string.sub(str, 1, 7) == "http://" or string.sub(str, 1, 8) == "https://" then
+        return str
     end
 
     -- Raw numeric asset ID
-    if string.match(name, "^%d+$") then
-        return "rbxassetid://" .. name
+    if string.match(str, "^%d+$") then
+        return "rbxassetid://" .. str
     end
 
-    -- Strip common prefixes (e.g., "lucide:home", "lucide/home", "icon:home")
-    local clean = name
+    local clean = str
     local prefixMatch = string.match(name, "^[%w%-_]+[:/](.+)$")
     if prefixMatch then
         clean = prefixMatch
@@ -7369,83 +7372,101 @@ function Cards.CreateCard(selfOrParent, maybeParentOrTitle, maybeTitle)
         Cards.UpdateCardGeometry(card)
     end
 
-    -- Chained Element Builders
-    function CardObj:CreateButton(config)
+    -- Chained Element Builders with call normalization
+    local function normalizeCardCall(selfOrConfig, maybeConfig)
+        if type(selfOrConfig) == "table" and (selfOrConfig.Name or selfOrConfig.Title or selfOrConfig.Text or selfOrConfig.Range) and not (selfOrConfig.CardFrame or selfOrConfig.UpdateGeometry) then
+            return CardObj, selfOrConfig
+        end
+        return CardObj, maybeConfig or selfOrConfig or {}
+    end
+
+    function CardObj:CreateButton(maybeConfig, maybeExtra)
+        local targetObj, btnConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Buttons = getComponent("Buttons")
         if Buttons and Buttons.CreateButton then
-            local btn = Buttons.CreateButton(card, config)
-            Cards.UpdateCardGeometry(card)
+            local btn = Buttons.CreateButton(card, btnConfig)
+            targetObj:UpdateGeometry()
             return btn
         end
     end
     CardObj.AddButton = CardObj.CreateButton
 
-    function CardObj:CreateToggle(config)
+    function CardObj:CreateToggle(maybeConfig, maybeExtra)
+        local targetObj, togConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Toggles = getComponent("Toggles")
         if Toggles and Toggles.CreateToggle then
-            local tog = Toggles.CreateToggle(card, config)
-            Cards.UpdateCardGeometry(card)
+            local tog = Toggles.CreateToggle(card, togConfig)
+            targetObj:UpdateGeometry()
             return tog
         end
     end
     CardObj.AddToggle = CardObj.CreateToggle
 
-    function CardObj:CreateSlider(config)
+    function CardObj:CreateSlider(maybeConfig, maybeExtra)
+        local targetObj, sldConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Sliders = getComponent("Sliders")
         if Sliders and Sliders.CreateSlider then
-            local sld = Sliders.CreateSlider(card, config)
-            Cards.UpdateCardGeometry(card)
+            local sld = Sliders.CreateSlider(card, sldConfig)
+            targetObj:UpdateGeometry()
             return sld
         end
     end
     CardObj.AddSlider = CardObj.CreateSlider
 
-    function CardObj:CreateDropdown(config)
+    function CardObj:CreateDropdown(maybeConfig, maybeExtra)
+        local targetObj, dropConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Dropdowns = getComponent("Dropdowns")
         if Dropdowns and Dropdowns.CreateDropdown then
-            local drop = Dropdowns.CreateDropdown(card, config)
-            Cards.UpdateCardGeometry(card)
+            local drop = Dropdowns.CreateDropdown(card, dropConfig)
+            targetObj:UpdateGeometry()
             return drop
         end
     end
     CardObj.AddDropdown = CardObj.CreateDropdown
     CardObj.AddChoice = CardObj.CreateDropdown
 
-    function CardObj:CreateInput(config)
+    function CardObj:CreateInput(maybeConfig, maybeExtra)
+        local targetObj, inpConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Inputs = getComponent("Inputs")
         if Inputs and Inputs.CreateInput then
-            local inp = Inputs.CreateInput(card, config)
-            Cards.UpdateCardGeometry(card)
+            local inp = Inputs.CreateInput(card, inpConfig)
+            targetObj:UpdateGeometry()
             return inp
         end
     end
     CardObj.AddInput = CardObj.CreateInput
 
-    function CardObj:CreateKeybind(config)
+    function CardObj:CreateKeybind(maybeConfig, maybeExtra)
+        local targetObj, kbConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Keybinds = getComponent("Keybinds")
         if Keybinds and Keybinds.CreateKeybind then
-            local kb = Keybinds.CreateKeybind(card, config)
-            Cards.UpdateCardGeometry(card)
+            local kb = Keybinds.CreateKeybind(card, kbConfig)
+            targetObj:UpdateGeometry()
             return kb
         end
     end
     CardObj.AddKeybind = CardObj.CreateKeybind
 
-    function CardObj:CreateColorPicker(config)
+    function CardObj:CreateColorPicker(maybeConfig, maybeExtra)
+        local targetObj, cpConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Colorpickers = getComponent("Colorpickers")
         if Colorpickers and Colorpickers.CreateColorPicker then
-            local cp = Colorpickers.CreateColorPicker(card, config)
-            Cards.UpdateCardGeometry(card)
+            local cp = Colorpickers.CreateColorPicker(card, cpConfig)
+            targetObj:UpdateGeometry()
             return cp
         end
     end
     CardObj.AddColorPicker = CardObj.CreateColorPicker
 
-    function CardObj:CreateLabel(text)
+    function CardObj:CreateLabel(maybeText, maybeExtra)
+        local text = type(maybeText) == "table" and (maybeText.Text or maybeText.Name or maybeText.Title) or maybeText
+        if type(text) ~= "string" and type(maybeExtra) == "string" then
+            text = maybeExtra
+        end
         local Labels = getComponent("Labels")
         if Labels and Labels.CreateLabel then
             local lbl = Labels.CreateLabel(card, text)
-            Cards.UpdateCardGeometry(card)
+            CardObj:UpdateGeometry()
             return lbl
         end
     end
@@ -8333,6 +8354,12 @@ local function resolveParent(parent)
             return parent.ContentFrame
         end
     end
+    if rawget(_G, "MonodyActiveContainer") and typeof(_G.MonodyActiveContainer) == "Instance" then
+        return _G.MonodyActiveContainer
+    end
+    if rawget(_G, "MonodyLastPage") and typeof(_G.MonodyLastPage) == "Instance" then
+        return _G.MonodyLastPage
+    end
     return nil
 end
 
@@ -8375,16 +8402,49 @@ local function normalizeArgs(selfOrParent, maybeParentOrConfig, maybeConfig)
             context = maybeConfig
         end
     elseif maybeParentOrConfig ~= nil then
+        local isConfig = type(maybeParentOrConfig) == "table" and (
+            maybeParentOrConfig.Name ~= nil or
+            maybeParentOrConfig.Title ~= nil or
+            maybeParentOrConfig.Range ~= nil or
+            maybeParentOrConfig.Min ~= nil or
+            maybeParentOrConfig.Max ~= nil or
+            maybeParentOrConfig.CurrentValue ~= nil or
+            maybeParentOrConfig.Default ~= nil or
+            maybeParentOrConfig.Callback ~= nil
+        )
         if selfOrParent == Sliders then
-            parent = nil
-            config = maybeParentOrConfig
+            if isConfig then
+                parent = nil
+                config = maybeParentOrConfig
+            else
+                parent = maybeParentOrConfig
+                config = {}
+            end
         else
             parent = selfOrParent
             config = maybeParentOrConfig
         end
     else
-        config = selfOrParent
-        parent = nil
+        local singleArg = selfOrParent
+        if singleArg == Sliders then
+            parent = nil
+            config = {}
+        elseif type(singleArg) == "table" and (
+            singleArg.Name ~= nil or
+            singleArg.Title ~= nil or
+            singleArg.Range ~= nil or
+            singleArg.Min ~= nil or
+            singleArg.Max ~= nil or
+            singleArg.CurrentValue ~= nil or
+            singleArg.Default ~= nil or
+            singleArg.Callback ~= nil
+        ) then
+            parent = nil
+            config = singleArg
+        else
+            parent = singleArg
+            config = {}
+        end
     end
     return parent, config or {}, context
 end
@@ -11856,14 +11916,18 @@ local function resolveIcon(iconNameOrId)
     if not iconNameOrId or iconNameOrId == "" then
         return "rbxassetid://98755624629571" -- Default: home
     end
-    if typeof(iconNameOrId) == "string" and string.sub(iconNameOrId, 1, 13) == "rbxassetid://" then
-        return iconNameOrId
-    end
     if typeof(iconNameOrId) == "number" then
         return "rbxassetid://" .. tostring(iconNameOrId)
     end
+    local str = tostring(iconNameOrId)
+    if string.sub(str, 1, 13) == "rbxassetid://" or string.sub(str, 1, 11) == "rbxasset://" or string.sub(str, 1, 7) == "http://" or string.sub(str, 1, 8) == "https://" then
+        return str
+    end
+    if string.match(str, "^%d+$") then
+        return "rbxassetid://" .. str
+    end
     if Icons and type(Icons.GetIcon) == "function" then
-        local found = Icons.GetIcon(iconNameOrId)
+        local found = Icons.GetIcon(str)
         if found and found ~= "" then
             return found
         end
@@ -11922,9 +11986,22 @@ local function UpdatePageCanvas(page)
     end
 
     local layoutH = (pList and pList.AbsoluteContentSize.Y > 0) and pList.AbsoluteContentSize.Y or 0
-    local totalHeight = math.max(computedTotal, layoutH)
-    local frameH = page.AbsoluteSize.Y > 0 and page.AbsoluteSize.Y or 248
-    page.CanvasSize = UDim2.new(0, 0, 0, math.max(totalHeight + 40, frameH))
+    local contentH = math.max(computedTotal, layoutH)
+    local pad = page:FindFirstChildOfClass("UIPadding")
+    local padTop = pad and pad.PaddingTop.Offset or 4
+    local padBottom = pad and pad.PaddingBottom.Offset or 16
+    local totalH = contentH + padTop + padBottom
+
+    local frameH = page.AbsoluteSize.Y > 0 and page.AbsoluteSize.Y or (page.Parent and page.Parent.AbsoluteSize.Y or 250)
+    if frameH <= 0 then frameH = 250 end
+
+    if totalH > frameH then
+        page.CanvasSize = UDim2.new(0, 0, 0, totalH + 8)
+        page.ScrollBarImageTransparency = 0.35
+    else
+        page.CanvasSize = UDim2.new(0, 0, 0, 0)
+        page.ScrollBarImageTransparency = 1
+    end
 end
 
 -- -----------------------------------------------------------------------------
@@ -12193,13 +12270,13 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     pageScroll.Position = UDim2.new(0, 0, 0, 0)
     pageScroll.BackgroundTransparency = 1
     pageScroll.BorderSizePixel = 0
-    pageScroll.ScrollBarThickness = 5
-    pageScroll.ScrollBarImageColor3 = accent
-    pageScroll.ScrollBarImageTransparency = 0.20
+    pageScroll.ScrollBarThickness = 4
+    pageScroll.ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255)
+    pageScroll.ScrollBarImageTransparency = 0.35
     pageScroll.VerticalScrollBarInset = Enum.ScrollBarInset.None
     pageScroll.ScrollingDirection = Enum.ScrollingDirection.Y
     pageScroll.ElasticBehavior = Enum.ElasticBehavior.Always
-    pageScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    pageScroll.AutomaticCanvasSize = Enum.AutomaticSize.None
     pageScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
     pageScroll.ClipsDescendants = true
     pageScroll.Visible = false
@@ -12277,126 +12354,155 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     Tab.AddSection = Tab.CreateSection
     Tab.CreateCard = Tab.CreateSection
 
-    local function getTarget(tab)
-        if tab.CurrentCard then
-            return tab.CurrentCard
+    local function normalizeTabCall(selfOrConfig, maybeConfig)
+        if type(selfOrConfig) == "table" and (selfOrConfig.Name or selfOrConfig.Title or selfOrConfig.Text or selfOrConfig.Range) and not (selfOrConfig.PageFrame or selfOrConfig.Sections) then
+            return Tab, selfOrConfig
         end
-        return tab.PageFrame
+        return Tab, maybeConfig or selfOrConfig or {}
     end
 
-    function Tab:CreateButton(btnConfig)
+    function Tab:SetIcon(newIcon)
+        if self.IconLabel then
+            self.IconLabel.Image = resolveIcon(newIcon)
+            self.IconLabel.Visible = true
+            if self.TitleLabel then
+                self.TitleLabel.Size = UDim2.new(1, -26, 1, 0)
+                self.TitleLabel.Position = UDim2.new(0, 25, 0, 0)
+            end
+        end
+    end
+
+    function Tab:CreateButton(maybeConfig, maybeExtra)
+        local tabObj, btnConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Buttons = getComponent("Buttons")
         if Buttons and Buttons.CreateButton then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Buttons.CreateButton(target, btnConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddButton = Tab.CreateButton
 
-    function Tab:CreateToggle(toggleConfig)
+    function Tab:CreateToggle(maybeConfig, maybeExtra)
+        local tabObj, toggleConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Toggles = getComponent("Toggles")
         if Toggles and Toggles.CreateToggle then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Toggles.CreateToggle(target, toggleConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddToggle = Tab.CreateToggle
 
-    function Tab:CreateSlider(sliderConfig)
+    function Tab:CreateSlider(maybeConfig, maybeExtra)
+        local tabObj, sliderConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Sliders = getComponent("Sliders")
         if Sliders and Sliders.CreateSlider then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Sliders.CreateSlider(target, sliderConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddSlider = Tab.CreateSlider
 
-    function Tab:CreateDropdown(dropConfig)
+    function Tab:CreateDropdown(maybeConfig, maybeExtra)
+        local tabObj, dropConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Dropdowns = getComponent("Dropdowns")
         if Dropdowns and Dropdowns.CreateDropdown then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Dropdowns.CreateDropdown(target, dropConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddDropdown = Tab.CreateDropdown
     Tab.AddChoice = Tab.CreateDropdown
 
-    function Tab:CreateInput(inputConfig)
+    function Tab:CreateInput(maybeConfig, maybeExtra)
+        local tabObj, inputConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Inputs = getComponent("Inputs")
         if Inputs and Inputs.CreateInput then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Inputs.CreateInput(target, inputConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddInput = Tab.CreateInput
 
-    function Tab:CreateKeybind(keybindConfig)
+    function Tab:CreateKeybind(maybeConfig, maybeExtra)
+        local tabObj, keybindConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Keybinds = getComponent("Keybinds")
         if Keybinds and Keybinds.CreateKeybind then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Keybinds.CreateKeybind(target, keybindConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddKeybind = Tab.CreateKeybind
 
-    function Tab:CreateColorPicker(colorConfig)
+    function Tab:CreateColorPicker(maybeConfig, maybeExtra)
+        local tabObj, colorConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Colorpickers = getComponent("Colorpickers")
         if Colorpickers and Colorpickers.CreateColorPicker then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Colorpickers.CreateColorPicker(target, colorConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddColorPicker = Tab.CreateColorPicker
 
-    function Tab:CreateLabel(labelText)
+    function Tab:CreateLabel(maybeText, maybeExtra)
+        local tabObj, labelText = normalizeTabCall(maybeText, maybeExtra)
         local Labels = getComponent("Labels")
         if Labels and Labels.CreateLabel then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Labels.CreateLabel(target, labelText)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
     Tab.AddLabel = Tab.CreateLabel
 
-    function Tab:CreateParagraph(paragraphConfig)
+    function Tab:CreateParagraph(maybeConfig, maybeExtra)
+        local tabObj, paragraphConfig = normalizeTabCall(maybeConfig, maybeExtra)
         local Labels = getComponent("Labels")
         if Labels and Labels.CreateParagraph then
-            local target = getTarget(self)
+            local target = tabObj.CurrentCard or tabObj.PageFrame or engine.PageContainer
             local res = Labels.CreateParagraph(target, paragraphConfig)
-            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
-                self.CurrentCard:UpdateGeometry()
+            if tabObj.CurrentCard and tabObj.CurrentCard.UpdateGeometry then
+                tabObj.CurrentCard:UpdateGeometry()
             end
+            UpdatePageCanvas(tabObj.PageFrame)
             return res
         end
     end
@@ -12528,12 +12634,22 @@ pcall(function()
     TabsModule = require(script.Parent.Tabs)
 end)
 
-local function resolveIcon(iconName)
-    if not iconName or iconName == "" then return "rbxassetid://98755624629571" end
-    if typeof(iconName) == "string" and string.sub(iconName, 1, 13) == "rbxassetid://" then return iconName end
+local function resolveIcon(iconName, defaultFallback)
+    defaultFallback = defaultFallback or "rbxassetid://98755624629571"
+    if not iconName or iconName == "" then return defaultFallback end
     if typeof(iconName) == "number" then return "rbxassetid://" .. tostring(iconName) end
-    if Icons and Icons.GetIcon then return Icons.GetIcon(iconName) end
-    return "rbxassetid://98755624629571"
+    local str = tostring(iconName)
+    if string.sub(str, 1, 13) == "rbxassetid://" or string.sub(str, 1, 11) == "rbxasset://" or string.sub(str, 1, 7) == "http://" or string.sub(str, 1, 8) == "https://" then
+        return str
+    end
+    if string.match(str, "^%d+$") then
+        return "rbxassetid://" .. str
+    end
+    if Icons and Icons.GetIcon then
+        local found = Icons.GetIcon(str)
+        if found and found ~= "" then return found end
+    end
+    return defaultFallback
 end
 
 local function getAccentColor()
@@ -12582,9 +12698,11 @@ function Window:New(config)
     FloatingOpen.Position = UDim2.new(0, 15, 0.20, 0)
     FloatingOpen.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
     FloatingOpen.BackgroundTransparency = 0.20
-    FloatingOpen.BorderSizePixel = 0
-    FloatingOpen.Image = config.CustomFABImage or "rbxassetid://93891873418133"
-    FloatingOpen.ScaleType = Enum.ScaleType.Crop
+    local fabIcon = resolveIcon(
+        config.MinimizeIcon or config.FABIcon or config.ToggleIcon or config.CustomFABImage or config.Icon,
+        "rbxassetid://93891873418133"
+    )
+    FloatingOpen.Image = fabIcon
     FloatingOpen.AutoButtonColor = false
     FloatingOpen.Active = true
     FloatingOpen.Selectable = true
@@ -12994,7 +13112,7 @@ function Window:New(config)
     -- 10. Right Page Container (Content Area)
     local PageContainer = Instance.new("Frame")
     PageContainer.Name = "PageContainer"
-    PageContainer.Size = UDim2.new(1, -120, 1, -52)
+    PageContainer.Size = UDim2.new(1, -120, 1, -48)
     PageContainer.Position = UDim2.new(0, 112, 0, 44)
     PageContainer.BackgroundTransparency = 1
     PageContainer.BorderSizePixel = 0
@@ -13056,20 +13174,17 @@ end
 
 function Window:SetIcon(iconAsset)
     if self.LogoBadge then
-        local icon = tostring(iconAsset or "")
-        local Icons = nil
-        pcall(function() Icons = require(script.Parent.Parent.Core.Icons) end)
-        if not Icons then
-            pcall(function() Icons = require(script.Parent.Icons) end)
-        end
-        if Icons and Icons.GetIcon then
-            local resolved = Icons.GetIcon(icon)
-            if resolved and resolved ~= "" then icon = resolved end
-        end
-        if string.match(icon, "^%d+$") then icon = "rbxassetid://" .. icon end
-        self.LogoBadge.Image = icon
+        self.LogoBadge.Image = resolveIcon(iconAsset, "rbxassetid://98755624629571")
     end
 end
+
+function Window:SetMinimizeIcon(iconAsset)
+    if self.FloatingOpen then
+        self.FloatingOpen.Image = resolveIcon(iconAsset, "rbxassetid://93891873418133")
+    end
+end
+Window.SetFABIcon = Window.SetMinimizeIcon
+Window.SetToggleIcon = Window.SetMinimizeIcon
 
 function Window:SetColor(color3, duration)
     if Theme and Theme.SetAccent then

@@ -261,83 +261,101 @@ function Cards.CreateCard(selfOrParent, maybeParentOrTitle, maybeTitle)
         Cards.UpdateCardGeometry(card)
     end
 
-    -- Chained Element Builders
-    function CardObj:CreateButton(config)
+    -- Chained Element Builders with call normalization
+    local function normalizeCardCall(selfOrConfig, maybeConfig)
+        if type(selfOrConfig) == "table" and (selfOrConfig.Name or selfOrConfig.Title or selfOrConfig.Text or selfOrConfig.Range) and not (selfOrConfig.CardFrame or selfOrConfig.UpdateGeometry) then
+            return CardObj, selfOrConfig
+        end
+        return CardObj, maybeConfig or selfOrConfig or {}
+    end
+
+    function CardObj:CreateButton(maybeConfig, maybeExtra)
+        local targetObj, btnConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Buttons = getComponent("Buttons")
         if Buttons and Buttons.CreateButton then
-            local btn = Buttons.CreateButton(card, config)
-            Cards.UpdateCardGeometry(card)
+            local btn = Buttons.CreateButton(card, btnConfig)
+            targetObj:UpdateGeometry()
             return btn
         end
     end
     CardObj.AddButton = CardObj.CreateButton
 
-    function CardObj:CreateToggle(config)
+    function CardObj:CreateToggle(maybeConfig, maybeExtra)
+        local targetObj, togConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Toggles = getComponent("Toggles")
         if Toggles and Toggles.CreateToggle then
-            local tog = Toggles.CreateToggle(card, config)
-            Cards.UpdateCardGeometry(card)
+            local tog = Toggles.CreateToggle(card, togConfig)
+            targetObj:UpdateGeometry()
             return tog
         end
     end
     CardObj.AddToggle = CardObj.CreateToggle
 
-    function CardObj:CreateSlider(config)
+    function CardObj:CreateSlider(maybeConfig, maybeExtra)
+        local targetObj, sldConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Sliders = getComponent("Sliders")
         if Sliders and Sliders.CreateSlider then
-            local sld = Sliders.CreateSlider(card, config)
-            Cards.UpdateCardGeometry(card)
+            local sld = Sliders.CreateSlider(card, sldConfig)
+            targetObj:UpdateGeometry()
             return sld
         end
     end
     CardObj.AddSlider = CardObj.CreateSlider
 
-    function CardObj:CreateDropdown(config)
+    function CardObj:CreateDropdown(maybeConfig, maybeExtra)
+        local targetObj, dropConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Dropdowns = getComponent("Dropdowns")
         if Dropdowns and Dropdowns.CreateDropdown then
-            local drop = Dropdowns.CreateDropdown(card, config)
-            Cards.UpdateCardGeometry(card)
+            local drop = Dropdowns.CreateDropdown(card, dropConfig)
+            targetObj:UpdateGeometry()
             return drop
         end
     end
     CardObj.AddDropdown = CardObj.CreateDropdown
     CardObj.AddChoice = CardObj.CreateDropdown
 
-    function CardObj:CreateInput(config)
+    function CardObj:CreateInput(maybeConfig, maybeExtra)
+        local targetObj, inpConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Inputs = getComponent("Inputs")
         if Inputs and Inputs.CreateInput then
-            local inp = Inputs.CreateInput(card, config)
-            Cards.UpdateCardGeometry(card)
+            local inp = Inputs.CreateInput(card, inpConfig)
+            targetObj:UpdateGeometry()
             return inp
         end
     end
     CardObj.AddInput = CardObj.CreateInput
 
-    function CardObj:CreateKeybind(config)
+    function CardObj:CreateKeybind(maybeConfig, maybeExtra)
+        local targetObj, kbConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Keybinds = getComponent("Keybinds")
         if Keybinds and Keybinds.CreateKeybind then
-            local kb = Keybinds.CreateKeybind(card, config)
-            Cards.UpdateCardGeometry(card)
+            local kb = Keybinds.CreateKeybind(card, kbConfig)
+            targetObj:UpdateGeometry()
             return kb
         end
     end
     CardObj.AddKeybind = CardObj.CreateKeybind
 
-    function CardObj:CreateColorPicker(config)
+    function CardObj:CreateColorPicker(maybeConfig, maybeExtra)
+        local targetObj, cpConfig = normalizeCardCall(maybeConfig, maybeExtra)
         local Colorpickers = getComponent("Colorpickers")
         if Colorpickers and Colorpickers.CreateColorPicker then
-            local cp = Colorpickers.CreateColorPicker(card, config)
-            Cards.UpdateCardGeometry(card)
+            local cp = Colorpickers.CreateColorPicker(card, cpConfig)
+            targetObj:UpdateGeometry()
             return cp
         end
     end
     CardObj.AddColorPicker = CardObj.CreateColorPicker
 
-    function CardObj:CreateLabel(text)
+    function CardObj:CreateLabel(maybeText, maybeExtra)
+        local text = type(maybeText) == "table" and (maybeText.Text or maybeText.Name or maybeText.Title) or maybeText
+        if type(text) ~= "string" and type(maybeExtra) == "string" then
+            text = maybeExtra
+        end
         local Labels = getComponent("Labels")
         if Labels and Labels.CreateLabel then
             local lbl = Labels.CreateLabel(card, text)
-            Cards.UpdateCardGeometry(card)
+            CardObj:UpdateGeometry()
             return lbl
         end
     end

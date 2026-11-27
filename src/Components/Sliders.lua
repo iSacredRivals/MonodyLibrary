@@ -99,6 +99,12 @@ local function resolveParent(parent)
             return parent.ContentFrame
         end
     end
+    if rawget(_G, "MonodyActiveContainer") and typeof(_G.MonodyActiveContainer) == "Instance" then
+        return _G.MonodyActiveContainer
+    end
+    if rawget(_G, "MonodyLastPage") and typeof(_G.MonodyLastPage) == "Instance" then
+        return _G.MonodyLastPage
+    end
     return nil
 end
 
@@ -141,16 +147,49 @@ local function normalizeArgs(selfOrParent, maybeParentOrConfig, maybeConfig)
             context = maybeConfig
         end
     elseif maybeParentOrConfig ~= nil then
+        local isConfig = type(maybeParentOrConfig) == "table" and (
+            maybeParentOrConfig.Name ~= nil or
+            maybeParentOrConfig.Title ~= nil or
+            maybeParentOrConfig.Range ~= nil or
+            maybeParentOrConfig.Min ~= nil or
+            maybeParentOrConfig.Max ~= nil or
+            maybeParentOrConfig.CurrentValue ~= nil or
+            maybeParentOrConfig.Default ~= nil or
+            maybeParentOrConfig.Callback ~= nil
+        )
         if selfOrParent == Sliders then
-            parent = nil
-            config = maybeParentOrConfig
+            if isConfig then
+                parent = nil
+                config = maybeParentOrConfig
+            else
+                parent = maybeParentOrConfig
+                config = {}
+            end
         else
             parent = selfOrParent
             config = maybeParentOrConfig
         end
     else
-        config = selfOrParent
-        parent = nil
+        local singleArg = selfOrParent
+        if singleArg == Sliders then
+            parent = nil
+            config = {}
+        elseif type(singleArg) == "table" and (
+            singleArg.Name ~= nil or
+            singleArg.Title ~= nil or
+            singleArg.Range ~= nil or
+            singleArg.Min ~= nil or
+            singleArg.Max ~= nil or
+            singleArg.CurrentValue ~= nil or
+            singleArg.Default ~= nil or
+            singleArg.Callback ~= nil
+        ) then
+            parent = nil
+            config = singleArg
+        else
+            parent = singleArg
+            config = {}
+        end
     end
     return parent, config or {}, context
 end

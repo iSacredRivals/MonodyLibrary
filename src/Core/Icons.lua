@@ -1840,22 +1840,25 @@ end
 
 -- Helper function to resolve icon asset IDs
 function Icons.GetIcon(name)
-    if type(name) ~= "string" or name == "" then
+    if not name or name == "" then
         return Icons.DefaultFallback
     end
 
-    -- Already formatted as rbxassetid
-    if string.sub(name, 1, 13) == "rbxassetid://" then
-        return name
+    if type(name) == "number" then
+        return "rbxassetid://" .. tostring(name)
+    end
+
+    local str = tostring(name)
+    if string.sub(str, 1, 13) == "rbxassetid://" or string.sub(str, 1, 11) == "rbxasset://" or string.sub(str, 1, 7) == "http://" or string.sub(str, 1, 8) == "https://" then
+        return str
     end
 
     -- Raw numeric asset ID
-    if string.match(name, "^%d+$") then
-        return "rbxassetid://" .. name
+    if string.match(str, "^%d+$") then
+        return "rbxassetid://" .. str
     end
 
-    -- Strip common prefixes (e.g., "lucide:home", "lucide/home", "icon:home")
-    local clean = name
+    local clean = str
     local prefixMatch = string.match(name, "^[%w%-_]+[:/](.+)$")
     if prefixMatch then
         clean = prefixMatch
