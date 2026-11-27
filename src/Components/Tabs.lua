@@ -659,9 +659,21 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     end
     Tab.AddParagraph = Tab.CreateParagraph
 
+    Tab.CreateTab = function(self, ...)
+        return Tabs.CreateTab(window, ...)
+    end
+    Tab.AddTab = Tab.CreateTab
+    Tab.MakeTab = Tab.CreateTab
+    Tab.NewTab = Tab.CreateTab
+
     table.insert(engine.TabsList, Tab)
     engine.TabsByName[name] = Tab
-    table.insert(window.Tabs, Tab)
+    if window.Tabs then table.insert(window.Tabs, Tab) end
+
+    if engine.LeftDock then
+        local numTabs = #engine.TabsList
+        engine.LeftDock.CanvasSize = UDim2.new(0, 0, 0, (numTabs * 30) + 16)
+    end
 
     -- Auto-select first tab
     if #engine.TabsList == 1 then
@@ -671,5 +683,7 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     return Tab
 end
 Tabs.AddTab = Tabs.CreateTab
+Tabs.MakeTab = Tabs.CreateTab
+Tabs.NewTab = Tabs.CreateTab
 
 return Tabs

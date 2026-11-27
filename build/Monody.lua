@@ -12508,9 +12508,21 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     end
     Tab.AddParagraph = Tab.CreateParagraph
 
+    Tab.CreateTab = function(self, ...)
+        return Tabs.CreateTab(window, ...)
+    end
+    Tab.AddTab = Tab.CreateTab
+    Tab.MakeTab = Tab.CreateTab
+    Tab.NewTab = Tab.CreateTab
+
     table.insert(engine.TabsList, Tab)
     engine.TabsByName[name] = Tab
-    table.insert(window.Tabs, Tab)
+    if window.Tabs then table.insert(window.Tabs, Tab) end
+
+    if engine.LeftDock then
+        local numTabs = #engine.TabsList
+        engine.LeftDock.CanvasSize = UDim2.new(0, 0, 0, (numTabs * 30) + 16)
+    end
 
     -- Auto-select first tab
     if #engine.TabsList == 1 then
@@ -12520,6 +12532,8 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     return Tab
 end
 Tabs.AddTab = Tabs.CreateTab
+Tabs.MakeTab = Tabs.CreateTab
+Tabs.NewTab = Tabs.CreateTab
 
 return Tabs
 end
@@ -13141,16 +13155,32 @@ function Window:New(config)
         selfInstance._tabsEngine = TabsModule.Init(selfInstance, config)
     end
 
+    rawset(_G, "MonodyActiveWindow", selfInstance)
     return selfInstance
 end
 
-function Window:CreateTab(name, icon)
+function Window:CreateTab(nameOrConfig, maybeIcon, maybeExtra)
+    local win = self
+    local name = nameOrConfig
+    local icon = maybeIcon
+
+    if self == Window or type(self) == "string" or (type(self) == "table" and not self._tabsEngine and not self.Main and not self.MasterWindow) then
+        win = rawget(_G, "MonodyActiveWindow") or self
+        if type(self) == "string" then
+            name = self
+            icon = nameOrConfig
+        end
+    end
+
     if TabsModule and TabsModule.CreateTab then
-        return TabsModule.CreateTab(self, name, icon)
+        return TabsModule.CreateTab(win, name, icon)
     end
     error("[MonodyLibrary] Tabs module not loaded.")
 end
 Window.AddTab = Window.CreateTab
+Window.MakeTab = Window.CreateTab
+Window.NewTab = Window.CreateTab
+Window.Tab = Window.CreateTab
 
 function Window:SetTheme(themeName)
     if Theme and Theme.SetTheme then

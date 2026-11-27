@@ -610,16 +610,32 @@ function Window:New(config)
         selfInstance._tabsEngine = TabsModule.Init(selfInstance, config)
     end
 
+    rawset(_G, "MonodyActiveWindow", selfInstance)
     return selfInstance
 end
 
-function Window:CreateTab(name, icon)
+function Window:CreateTab(nameOrConfig, maybeIcon, maybeExtra)
+    local win = self
+    local name = nameOrConfig
+    local icon = maybeIcon
+
+    if self == Window or type(self) == "string" or (type(self) == "table" and not self._tabsEngine and not self.Main and not self.MasterWindow) then
+        win = rawget(_G, "MonodyActiveWindow") or self
+        if type(self) == "string" then
+            name = self
+            icon = nameOrConfig
+        end
+    end
+
     if TabsModule and TabsModule.CreateTab then
-        return TabsModule.CreateTab(self, name, icon)
+        return TabsModule.CreateTab(win, name, icon)
     end
     error("[MonodyLibrary] Tabs module not loaded.")
 end
 Window.AddTab = Window.CreateTab
+Window.MakeTab = Window.CreateTab
+Window.NewTab = Window.CreateTab
+Window.Tab = Window.CreateTab
 
 function Window:SetTheme(themeName)
     if Theme and Theme.SetTheme then
