@@ -724,7 +724,7 @@ function Flags.SetAutoSave(selfOrEnabled, maybeEnabled, maybeInterval, maybeFold
         enabled = selfOrEnabled
         interval = maybeEnabled
         folderName = maybeInterval
-        fileName = maybeFile
+        fileName = maybeFolder
     end
 
     interval = (type(interval) == "number" and interval >= 5) and interval or 60

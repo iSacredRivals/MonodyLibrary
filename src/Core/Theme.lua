@@ -52,32 +52,32 @@ end
 -- Default Theme Definition (Signature Monody Crimson & Obsidian Glass)
 -- -----------------------------------------------------------------------------
 local DefaultTheme = {
-    Name = "Crimson",
-    DisplayName = "Monody Crimson",
+    Name = "White",
+    DisplayName = "Pure White",
 
-    -- Accent Colors
-    Accent = Color3.fromRGB(255, 55, 75),
-    AccentGlow = Color3.fromRGB(255, 110, 130),
-    AccentDark = Color3.fromRGB(180, 25, 45),
-    ActiveCapsule = Color3.fromRGB(210, 35, 55),
+    -- Accent Colors (Pure White & Silver glow - Monody Default)
+    Accent = Color3.fromRGB(255, 255, 255),
+    AccentGlow = Color3.fromRGB(255, 255, 255),
+    AccentDark = Color3.fromRGB(200, 200, 200),
+    ActiveCapsule = Color3.fromRGB(255, 255, 255),
 
     -- Backgrounds & Transparency
     Background = Color3.fromRGB(12, 10, 18),
     BackgroundTransparency = 0.10,
 
     -- Card Container
-    CardBg = Color3.fromRGB(18, 14, 26),
+    CardBg = Color3.fromRGB(15, 15, 20),
     CardTransparency = 0.65,
 
     -- Interactive Rows & Controls
-    RowBg = Color3.fromRGB(24, 20, 34),
-    RowTransparency = 0.50,
-    RowHover = Color3.fromRGB(36, 30, 50),
+    RowBg = Color3.fromRGB(255, 255, 255),
+    RowTransparency = 0.92,
+    RowHover = Color3.fromRGB(255, 255, 255),
 
     -- Borders & Glows
-    Border = Color3.fromRGB(45, 40, 60),
-    BorderGlow = Color3.fromRGB(255, 55, 75),
-    BorderTransparency = 0.40,
+    Border = Color3.fromRGB(255, 255, 255),
+    BorderGlow = Color3.fromRGB(255, 255, 255),
+    BorderTransparency = 0.88,
 
     -- Typography
     Text = Color3.fromRGB(255, 255, 255),
@@ -102,9 +102,42 @@ local DefaultTheme = {
 -- 10 Built-in Themes Catalog
 -- -----------------------------------------------------------------------------
 Theme.Themes = {
-    -- 1. Default / Crimson (Monody Signature Red & Obsidian Glass)
+    -- 1. Default / White (Pure White & Liquid Glass)
     ["Default"] = DefaultTheme,
-    ["Crimson"] = DefaultTheme,
+    ["White"] = DefaultTheme,
+    ["PureWhite"] = DefaultTheme,
+
+    -- 2. Crimson (Monody Signature Red & Obsidian Glass)
+    ["Crimson"] = {
+        Name = "Crimson",
+        DisplayName = "Monody Crimson",
+        Accent = Color3.fromRGB(255, 55, 75),
+        AccentGlow = Color3.fromRGB(255, 110, 130),
+        AccentDark = Color3.fromRGB(180, 25, 45),
+        ActiveCapsule = Color3.fromRGB(210, 35, 55),
+        Background = Color3.fromRGB(12, 10, 18),
+        BackgroundTransparency = 0.10,
+        CardBg = Color3.fromRGB(18, 14, 26),
+        CardTransparency = 0.65,
+        RowBg = Color3.fromRGB(24, 20, 34),
+        RowTransparency = 0.50,
+        RowHover = Color3.fromRGB(36, 30, 50),
+        Border = Color3.fromRGB(45, 40, 60),
+        BorderGlow = Color3.fromRGB(255, 55, 75),
+        BorderTransparency = 0.40,
+        Text = Color3.fromRGB(255, 255, 255),
+        TextMuted = Color3.fromRGB(160, 155, 175),
+        TextDark = Color3.fromRGB(100, 95, 115),
+        SidebarBg = Color3.fromRGB(10, 8, 15),
+        HeaderBg = Color3.fromRGB(15, 12, 22),
+        ScrollBar = Color3.fromRGB(255, 55, 75),
+        ToggleOn = Color3.fromRGB(255, 55, 75),
+        ToggleOff = Color3.fromRGB(35, 30, 48),
+        SliderTrack = Color3.fromRGB(30, 25, 42),
+        SliderFill = Color3.fromRGB(255, 55, 75),
+        BadgeBg = Color3.fromRGB(32, 26, 46),
+        BadgeText = Color3.fromRGB(255, 110, 130)
+    },
 
     -- 2. ObsidianPurple (Dark violet & lilac)
     ["ObsidianPurple"] = {
@@ -412,13 +445,18 @@ Theme.Wallpapers = {
     ["None"] = ""
 }
 
--- Current Theme State
-Theme.CurrentThemeName = "Crimson"
-Theme.CurrentTheme = Theme.Themes["Crimson"]
+-- Current Theme State (White Default)
+Theme.CurrentThemeName = "White"
+Theme.CurrentTheme = DefaultTheme
 
 -- Registered Bound Instances and Listeners
 local boundObjects = {}
 local themeListeners = {}
+local ThemeStrokes = {}
+local ThemeTexts = {}
+local ThemeFills = {}
+local ThemeImages = {}
+local ThemeScrollbars = {}
 
 -- Helper to find theme by case-insensitive key
 local function findTheme(name)
@@ -634,6 +672,69 @@ function Theme.SetTheme(selfOrName, maybeName, maybeDuration)
         end)
     end
 
+    -- Animate registered strokes, texts, fills, images, scrollbars
+    local targetAccent = targetTheme.Accent or Color3.fromRGB(255, 255, 255)
+    for i = #ThemeStrokes, 1, -1 do
+        local item = ThemeStrokes[i]
+        if item.Instance and item.Instance.Parent then
+            if tweenService then
+                tweenService:Create(item.Instance, tweenInfo, { Color = targetAccent }):Play()
+            else
+                item.Instance.Color = targetAccent
+            end
+        else
+            table.remove(ThemeStrokes, i)
+        end
+    end
+    for i = #ThemeTexts, 1, -1 do
+        local label = ThemeTexts[i]
+        if label and label.Parent then
+            if tweenService then
+                tweenService:Create(label, tweenInfo, { TextColor3 = targetAccent }):Play()
+            else
+                label.TextColor3 = targetAccent
+            end
+        else
+            table.remove(ThemeTexts, i)
+        end
+    end
+    for i = #ThemeFills, 1, -1 do
+        local item = ThemeFills[i]
+        if item.Instance and item.Instance.Parent then
+            if tweenService then
+                tweenService:Create(item.Instance, tweenInfo, { BackgroundColor3 = targetAccent }):Play()
+            else
+                item.Instance.BackgroundColor3 = targetAccent
+            end
+        else
+            table.remove(ThemeFills, i)
+        end
+    end
+    for i = #ThemeImages, 1, -1 do
+        local img = ThemeImages[i]
+        if img and img.Parent then
+            if tweenService then
+                tweenService:Create(img, tweenInfo, { ImageColor3 = targetAccent }):Play()
+            else
+                img.ImageColor3 = targetAccent
+            end
+        else
+            table.remove(ThemeImages, i)
+        end
+    end
+    for i = #ThemeScrollbars, 1, -1 do
+        local sf = ThemeScrollbars[i]
+        if sf and sf.Parent then
+            if tweenService then
+                tweenService:Create(sf, tweenInfo, { ScrollBarImageColor3 = targetAccent }):Play()
+            else
+                sf.ScrollBarImageColor3 = targetAccent
+            end
+        else
+            table.remove(ThemeScrollbars, i)
+        end
+    end
+
     -- Notify listeners
     for _, listener in ipairs(themeListeners) do
         pcall(listener, targetTheme, oldThemeName, duration)
@@ -641,5 +742,145 @@ function Theme.SetTheme(selfOrName, maybeName, maybeDuration)
 
     return true
 end
+
+-- -----------------------------------------------------------------------------
+-- Dynamic Registration Helpers (for live theme updates)
+-- -----------------------------------------------------------------------------
+function Theme.RegisterStroke(stroke, targetAlpha)
+    if stroke and typeof(stroke) == "Instance" then
+        local alpha = (type(targetAlpha) == "number") and targetAlpha or (stroke.Transparency or 0.85)
+        table.insert(ThemeStrokes, { Instance = stroke, Alpha = alpha })
+        stroke.Color = Theme.CurrentTheme.Accent or Color3.fromRGB(255, 255, 255)
+        stroke.Transparency = alpha
+    end
+end
+
+function Theme.RegisterText(label)
+    if label and typeof(label) == "Instance" then
+        table.insert(ThemeTexts, label)
+        label.TextColor3 = Theme.CurrentTheme.Accent or Color3.fromRGB(255, 255, 255)
+    end
+end
+
+function Theme.RegisterFill(frame, targetAlpha)
+    if frame and typeof(frame) == "Instance" then
+        local alpha = (type(targetAlpha) == "number") and targetAlpha or (frame.BackgroundTransparency or 0.15)
+        table.insert(ThemeFills, { Instance = frame, Alpha = alpha })
+        frame.BackgroundColor3 = Theme.CurrentTheme.Accent or Color3.fromRGB(255, 255, 255)
+        frame.BackgroundTransparency = alpha
+    end
+end
+
+function Theme.RegisterImage(imageLabel)
+    if imageLabel and typeof(imageLabel) == "Instance" then
+        table.insert(ThemeImages, imageLabel)
+        imageLabel.ImageColor3 = Theme.CurrentTheme.Accent or Color3.fromRGB(255, 255, 255)
+    end
+end
+
+function Theme.RegisterScrollbar(scrollFrame)
+    if scrollFrame and typeof(scrollFrame) == "Instance" then
+        table.insert(ThemeScrollbars, scrollFrame)
+        scrollFrame.ScrollBarImageColor3 = Theme.CurrentTheme.Accent or Color3.fromRGB(255, 255, 255)
+    end
+end
+
+-- Set custom color on the fly
+function Theme.SetAccent(color, duration)
+    if typeof(color) ~= "Color3" then return false end
+    Theme.CurrentTheme.Accent = color
+    Theme.CurrentTheme.AccentGlow = color
+    Theme.CurrentTheme.BorderGlow = color
+    Theme.CurrentTheme.ToggleOn = color
+    Theme.CurrentTheme.SliderFill = color
+    Theme.CurrentTheme.ActiveCapsule = color
+
+    local dur = (type(duration) == "number") and duration or 0.25
+    local tweenService = Services.TweenService
+    local tweenInfo = TweenInfo.new(dur, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+
+    for i = #ThemeStrokes, 1, -1 do
+        local item = ThemeStrokes[i]
+        if item.Instance and item.Instance.Parent then
+            if tweenService then
+                tweenService:Create(item.Instance, tweenInfo, { Color = color }):Play()
+            else
+                item.Instance.Color = color
+            end
+        else
+            table.remove(ThemeStrokes, i)
+        end
+    end
+    for i = #ThemeTexts, 1, -1 do
+        local label = ThemeTexts[i]
+        if label and label.Parent then
+            if tweenService then
+                tweenService:Create(label, tweenInfo, { TextColor3 = color }):Play()
+            else
+                label.TextColor3 = color
+            end
+        else
+            table.remove(ThemeTexts, i)
+        end
+    end
+    for i = #ThemeFills, 1, -1 do
+        local item = ThemeFills[i]
+        if item.Instance and item.Instance.Parent then
+            if tweenService then
+                tweenService:Create(item.Instance, tweenInfo, { BackgroundColor3 = color }):Play()
+            else
+                item.Instance.BackgroundColor3 = color
+            end
+        else
+            table.remove(ThemeFills, i)
+        end
+    end
+    for i = #ThemeImages, 1, -1 do
+        local img = ThemeImages[i]
+        if img and img.Parent then
+            if tweenService then
+                tweenService:Create(img, tweenInfo, { ImageColor3 = color }):Play()
+            else
+                img.ImageColor3 = color
+            end
+        else
+            table.remove(ThemeImages, i)
+        end
+    end
+    for i = #ThemeScrollbars, 1, -1 do
+        local sf = ThemeScrollbars[i]
+        if sf and sf.Parent then
+            if tweenService then
+                tweenService:Create(sf, tweenInfo, { ScrollBarImageColor3 = color }):Play()
+            else
+                sf.ScrollBarImageColor3 = color
+            end
+        else
+            table.remove(ThemeScrollbars, i)
+        end
+    end
+
+    for _, listener in ipairs(themeListeners) do
+        pcall(listener, Theme.CurrentTheme, Theme.CurrentThemeName, dur)
+    end
+
+    return true
+end
+
+Theme.SetColor = Theme.SetAccent
+
+function Theme.ResetTheme()
+    return Theme.SetTheme("White")
+end
+
+-- Aliases for Monody original theme names
+Theme.Themes["Purple"] = Theme.Themes["ObsidianPurple"]
+Theme.Themes["Blue"] = Theme.Themes["MidnightCyan"]
+Theme.Themes["Green"] = Theme.Themes["Emerald"]
+Theme.Themes["Pink"] = Theme.Themes["Sakura"]
+Theme.Themes["Yellow"] = Theme.Themes["AmberGold"]
+Theme.Themes["Orange"] = Theme.Themes["AmberGold"]
+Theme.Themes["Cyan"] = Theme.Themes["MidnightCyan"]
+Theme.Themes["Red"] = Theme.Themes["Crimson"]
 
 return Theme

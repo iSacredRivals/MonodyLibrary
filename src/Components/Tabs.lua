@@ -1,9 +1,14 @@
 --[[
     MonodyLibrary - Navigation Dock & Tab Switching Engine
-    Provides the right-side Liquid Glass Navigation Dock (160px),
-    smooth Tab Switching system, 28px Tab Button Pills with active
-    neon indicators and Lucide icons, Tab View Container (420px),
-    and complete Tab Object API.
+    Authentic Monody Left-Side Navigation Dock Capsule & Right-Side Page Container.
+    Features:
+      - Left Navigation Dock: UDim2.new(0, 100, 1, -52) at UDim2.new(0, 8, 0, 44)
+      - Right Page Container: UDim2.new(1, -120, 1, -52) at UDim2.new(0, 112, 0, 44)
+      - 26px Tab Button Pills with Lucide 14x14 vector icon and left active indicator pill (3x14)
+      - Authentic Liquid Glass active/inactive styling and Quart animations
+      - Dynamic Page Canvas recalculation (UpdatePageCanvas)
+      - Full component chaining (CreateSection, CreateButton, CreateToggle, CreateSlider, etc.)
+      - Strictly zero emojis, 100% English
 ]]
 
 local typeof = typeof or type
@@ -11,12 +16,11 @@ local typeof = typeof or type
 local Tabs = {}
 Tabs.__index = Tabs
 
--- -----------------------------------------------------------------------------
--- Dependency Resolution (Core Services, Theme, Icons)
--- -----------------------------------------------------------------------------
+-- Dependency Resolution
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
 
 local Services = nil
 pcall(function()
@@ -24,7 +28,7 @@ pcall(function()
 end)
 if not Services then
     pcall(function()
-        Services = require(game:GetService("CoreGui"):WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Core"):WaitForChild("Services"))
+        Services = require(CoreGui:WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Core"):WaitForChild("Services"))
     end)
 end
 if Services then
@@ -39,7 +43,7 @@ pcall(function()
 end)
 if not Theme then
     pcall(function()
-        Theme = require(game:GetService("CoreGui"):WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Core"):WaitForChild("Theme"))
+        Theme = require(CoreGui:WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Core"):WaitForChild("Theme"))
     end)
 end
 
@@ -49,114 +53,39 @@ pcall(function()
 end)
 if not Icons then
     pcall(function()
-        Icons = require(game:GetService("CoreGui"):WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Core"):WaitForChild("Icons"))
+        Icons = require(CoreGui:WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Core"):WaitForChild("Icons"))
     end)
 end
 
--- -----------------------------------------------------------------------------
--- Theme and Color Fallbacks
--- -----------------------------------------------------------------------------
-local function getActiveTheme()
-    if Theme and Theme.CurrentTheme then
-        return Theme.CurrentTheme
-    end
-    return {
-        Accent = Color3.fromRGB(255, 55, 75),
-        AccentDark = Color3.fromRGB(180, 25, 45),
-        AccentGlow = Color3.fromRGB(255, 110, 130),
-        CardBg = Color3.fromRGB(18, 14, 26),
-        CardTransparency = 0.65,
-        SidebarBg = Color3.fromRGB(15, 12, 22),
-        RowBg = Color3.fromRGB(24, 20, 34),
-        RowTransparency = 0.50,
-        Border = Color3.fromRGB(48, 42, 68),
-        BorderGlow = Color3.fromRGB(255, 55, 75),
-        BorderTransparency = 0.40,
-        Text = Color3.fromRGB(255, 255, 255),
-        TextMuted = Color3.fromRGB(160, 155, 175),
-        TextLavender = Color3.fromRGB(195, 190, 215),
-        ScrollBar = Color3.fromRGB(255, 55, 75)
-    }
+local function getAccentColor()
+    if Theme and Theme.GetAccent then return Theme.GetAccent() end
+    if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
+    return Color3.fromRGB(255, 42, 85)
 end
 
--- -----------------------------------------------------------------------------
--- Icon Resolver Helper
--- -----------------------------------------------------------------------------
 local function resolveIcon(iconNameOrId)
     if not iconNameOrId or iconNameOrId == "" then
         return "rbxassetid://98755624629571" -- Default: home
     end
-
     if typeof(iconNameOrId) == "string" and string.sub(iconNameOrId, 1, 13) == "rbxassetid://" then
         return iconNameOrId
     end
-
     if typeof(iconNameOrId) == "number" then
         return "rbxassetid://" .. tostring(iconNameOrId)
     end
-
     if Icons and type(Icons.GetIcon) == "function" then
         local found = Icons.GetIcon(iconNameOrId)
         if found and found ~= "" then
             return found
         end
     end
-
-    local quickMap = {
-        ["home"] = "rbxassetid://98755624629571",
-        ["Home"] = "rbxassetid://98755624629571",
-        ["crosshair"] = "rbxassetid://134242818164054",
-        ["Crosshair"] = "rbxassetid://134242818164054",
-        ["swords"] = "rbxassetid://81872698913435",
-        ["Swords"] = "rbxassetid://81872698913435",
-        ["sword"] = "rbxassetid://124448418211665",
-        ["Sword"] = "rbxassetid://124448418211665",
-        ["users"] = "rbxassetid://115398113982385",
-        ["Users"] = "rbxassetid://115398113982385",
-        ["user"] = "rbxassetid://81589895647169",
-        ["User"] = "rbxassetid://81589895647169",
-        ["zap"] = "rbxassetid://130551565616516",
-        ["Zap"] = "rbxassetid://130551565616516",
-        ["code"] = "rbxassetid://107380207681249",
-        ["Code"] = "rbxassetid://107380207681249",
-        ["eye"] = "rbxassetid://100033680381365",
-        ["Eye"] = "rbxassetid://100033680381365",
-        ["settings"] = "rbxassetid://80758916183665",
-        ["Settings"] = "rbxassetid://80758916183665",
-        ["info"] = "rbxassetid://124560466474914",
-        ["Info"] = "rbxassetid://124560466474914",
-        ["shield"] = "rbxassetid://110987169760162",
-        ["Shield"] = "rbxassetid://110987169760162",
-        ["key"] = "rbxassetid://96510194465420",
-        ["Key"] = "rbxassetid://96510194465420",
-        ["sliders"] = "rbxassetid://85538382643347",
-        ["Sliders"] = "rbxassetid://85538382643347",
-        ["bell"] = "rbxassetid://97392696311902",
-        ["Bell"] = "rbxassetid://97392696311902",
-        ["sparkles"] = "rbxassetid://138635884129147",
-        ["Sparkles"] = "rbxassetid://138635884129147",
-        ["folder"] = "rbxassetid://80846616596607",
-        ["Folder"] = "rbxassetid://80846616596607",
-        ["save"] = "rbxassetid://126116963775616",
-        ["Save"] = "rbxassetid://126116963775616",
-        ["terminal"] = "rbxassetid://106783148545356",
-        ["Terminal"] = "rbxassetid://106783148545356"
-    }
-
-    if quickMap[iconNameOrId] then
-        return quickMap[iconNameOrId]
-    end
-
     return "rbxassetid://98755624629571"
 end
 
--- -----------------------------------------------------------------------------
--- Tween Helper
--- -----------------------------------------------------------------------------
 local function playTween(instance, duration, goals, style, dir)
     if not instance then return nil end
     local info = TweenInfo.new(
-        duration or 0.2,
+        duration or 0.18,
         style or Enum.EasingStyle.Quart,
         dir or Enum.EasingDirection.Out
     )
@@ -165,32 +94,51 @@ local function playTween(instance, duration, goals, style, dir)
     return tw
 end
 
--- -----------------------------------------------------------------------------
--- Dynamic Component Loader (Buttons, Toggles, Sliders, Dropdowns, etc.)
--- -----------------------------------------------------------------------------
+-- Component loader
 local loadedComponents = {}
-local function getComponent(componentName)
-    if loadedComponents[componentName] ~= nil then
-        return loadedComponents[componentName]
+local function getComponent(name)
+    if loadedComponents[name] ~= nil then
+        return loadedComponents[name]
     end
-
     local comp = nil
-    pcall(function()
-        comp = require(script.Parent[componentName])
-    end)
-
+    pcall(function() comp = require(script.Parent[name]) end)
     if not comp then
-        pcall(function()
-            comp = require(game:GetService("CoreGui"):WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Components"):WaitForChild(componentName))
-        end)
+        pcall(function() comp = require(CoreGui:WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Components"):WaitForChild(name)) end)
     end
-
-    loadedComponents[componentName] = comp or false
+    loadedComponents[name] = comp or false
     return comp
 end
 
+-- Update Canvas function
+local function UpdatePageCanvas(page)
+    if not page or not page:IsA("ScrollingFrame") then return end
+    local pList = page:FindFirstChildOfClass("UIListLayout")
+    local spacing = pList and pList.Padding.Offset or 6
+    local computedTotal = 0
+    local count = 0
+
+    for _, child in ipairs(page:GetChildren()) do
+        if child:IsA("GuiObject") and child.Visible and not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
+            local h = child.Size.Y.Offset
+            if h <= 0 then h = child.AbsoluteSize.Y end
+            if h > 0 then
+                computedTotal = computedTotal + h
+                count = count + 1
+            end
+        end
+    end
+
+    if count > 1 then
+        computedTotal = computedTotal + (count - 1) * spacing
+    end
+
+    local layoutH = (pList and pList.AbsoluteContentSize.Y > 0) and pList.AbsoluteContentSize.Y or 0
+    local totalHeight = math.max(computedTotal, layoutH)
+    page.CanvasSize = UDim2.new(0, 0, 0, math.max(totalHeight + 20, 200))
+end
+
 -- -----------------------------------------------------------------------------
--- Tab System Initialization for a Window
+-- Tab System Initialization
 -- -----------------------------------------------------------------------------
 function Tabs.Init(window, config)
     if not window then return nil end
@@ -199,418 +147,199 @@ function Tabs.Init(window, config)
     end
 
     config = config or {}
-    local currentTheme = getActiveTheme()
+    local masterWindow = window.MasterWindow or window.Main or (typeof(window) == "Instance" and window)
 
-    -- Identify Root Window Containers
-    local masterWindow = window.MasterWindow or window.Main or window.WindowFrame or window.Container or (typeof(window) == "Instance" and window)
-    local leftParent = window.LeftContainer or masterWindow
-    local rightParent = window.RightContainer or masterWindow
+    -- Left Navigation Dock (100px capsule at UDim2.new(0, 8, 0, 44))
+    local LeftDock = window.LeftDock or window.BottomDock or window.NavigationPanel
+    if not LeftDock then
+        LeftDock = Instance.new("ScrollingFrame")
+        LeftDock.Name = "LeftDock"
+        LeftDock.Size = UDim2.new(0, 100, 1, -52)
+        LeftDock.Position = UDim2.new(0, 8, 0, 44)
+        LeftDock.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+        LeftDock.BackgroundTransparency = 0.65
+        LeftDock.BorderSizePixel = 0
+        LeftDock.ScrollBarThickness = 2
+        LeftDock.ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255)
+        LeftDock.ScrollBarImageTransparency = 0.65
+        LeftDock.VerticalScrollBarInset = Enum.ScrollBarInset.None
+        LeftDock.ScrollingDirection = Enum.ScrollingDirection.Y
+        LeftDock.AutomaticCanvasSize = Enum.AutomaticSize.None
+        LeftDock.CanvasSize = UDim2.new(0, 0, 0, 0)
+        LeftDock.ClipsDescendants = true
+        LeftDock.Active = true
+        LeftDock.ZIndex = 15
+        LeftDock.Parent = masterWindow
+        window.LeftDock = LeftDock
+        window.BottomDock = LeftDock
+        window.NavigationPanel = LeftDock
 
-    -- 1. Tab View Container (Left container: 420px width)
-    local tabViewContainer = window.TabViewContainer
-    if not tabViewContainer then
-        tabViewContainer = Instance.new("Frame")
-        tabViewContainer.Name = "TabViewContainer"
-        if leftParent == masterWindow then
-            tabViewContainer.Size = UDim2.new(0, 420, 1, 0)
-            tabViewContainer.Position = UDim2.new(0, 0, 0, 0)
-        else
-            tabViewContainer.Size = UDim2.new(1, 0, 1, 0)
-            tabViewContainer.Position = UDim2.new(0, 0, 0, 0)
-        end
-        tabViewContainer.BackgroundTransparency = 1
-        tabViewContainer.BorderSizePixel = 0
-        tabViewContainer.ClipsDescendants = false
-        tabViewContainer.Parent = leftParent
-        window.TabViewContainer = tabViewContainer
-    end
+        local dockCorner = Instance.new("UICorner")
+        dockCorner.CornerRadius = UDim.new(0, 14)
+        dockCorner.Parent = LeftDock
 
-    -- Tab Header Frame (Liquid Glass styling)
-    local tabHeaderFrame = tabViewContainer:FindFirstChild("TabHeaderFrame")
-    if not tabHeaderFrame then
-        tabHeaderFrame = Instance.new("Frame")
-        tabHeaderFrame.Name = "TabHeaderFrame"
-        tabHeaderFrame.Size = UDim2.new(1, 0, 0, 42)
-        tabHeaderFrame.Position = UDim2.new(0, 0, 0, 0)
-        tabHeaderFrame.BackgroundColor3 = currentTheme.CardBg
-        tabHeaderFrame.BackgroundTransparency = currentTheme.CardTransparency
-        tabHeaderFrame.BorderSizePixel = 0
-        tabHeaderFrame.ClipsDescendants = true
-        tabHeaderFrame.Parent = tabViewContainer
+        local dockStroke = Instance.new("UIStroke")
+        dockStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        dockStroke.Color = getAccentColor()
+        dockStroke.Thickness = 0.8
+        dockStroke.Transparency = 0.85
+        dockStroke.Parent = LeftDock
+        if Theme and Theme.RegisterStroke then Theme.RegisterStroke(dockStroke, 0.85) end
+        window.DockStroke = dockStroke
 
-        local headerCorner = Instance.new("UICorner")
-        headerCorner.CornerRadius = UDim.new(0, 10)
-        headerCorner.Parent = tabHeaderFrame
+        local dockPadding = Instance.new("UIPadding")
+        dockPadding.PaddingTop = UDim.new(0, 6)
+        dockPadding.PaddingBottom = UDim.new(0, 6)
+        dockPadding.PaddingLeft = UDim.new(0, 4)
+        dockPadding.PaddingRight = UDim.new(0, 4)
+        dockPadding.Parent = LeftDock
 
-        local headerStroke = Instance.new("UIStroke")
-        headerStroke.Name = "HeaderStroke"
-        headerStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-        headerStroke.Color = currentTheme.Accent
-        headerStroke.Thickness = 0.9
-        headerStroke.Transparency = 0.65
-        headerStroke.Parent = tabHeaderFrame
+        local dockLayout = Instance.new("UIListLayout")
+        dockLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        dockLayout.FillDirection = Enum.FillDirection.Vertical
+        dockLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        dockLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+        dockLayout.Padding = UDim.new(0, 4)
+        dockLayout.Parent = LeftDock
 
-        local activeTabIcon = Instance.new("ImageLabel")
-        activeTabIcon.Name = "ActiveTabIcon"
-        activeTabIcon.Size = UDim2.new(0, 18, 0, 18)
-        activeTabIcon.Position = UDim2.new(0, 12, 0.5, -9)
-        activeTabIcon.BackgroundTransparency = 1
-        activeTabIcon.Image = resolveIcon("Home")
-        activeTabIcon.ImageColor3 = currentTheme.Accent
-        activeTabIcon.Parent = tabHeaderFrame
-
-        local activeTabTitle = Instance.new("TextLabel")
-        activeTabTitle.Name = "ActiveTabTitle"
-        activeTabTitle.Size = UDim2.new(1, -50, 0, 18)
-        activeTabTitle.Position = UDim2.new(0, 38, 0, 4)
-        activeTabTitle.BackgroundTransparency = 1
-        activeTabTitle.Font = Enum.Font.GothamBold
-        activeTabTitle.Text = "Home"
-        activeTabTitle.TextColor3 = currentTheme.Text
-        activeTabTitle.TextSize = 13.5
-        activeTabTitle.TextXAlignment = Enum.TextXAlignment.Left
-        activeTabTitle.TextTruncate = Enum.TextTruncate.AtEnd
-        activeTabTitle.Parent = tabHeaderFrame
-
-        local activeTabDesc = Instance.new("TextLabel")
-        activeTabDesc.Name = "ActiveTabDesc"
-        activeTabDesc.Size = UDim2.new(1, -50, 0, 14)
-        activeTabDesc.Position = UDim2.new(0, 38, 0, 22)
-        activeTabDesc.BackgroundTransparency = 1
-        activeTabDesc.Font = Enum.Font.Gotham
-        activeTabDesc.Text = "Overview and controls"
-        activeTabDesc.TextColor3 = currentTheme.TextMuted
-        activeTabDesc.TextSize = 9
-        activeTabDesc.TextXAlignment = Enum.TextXAlignment.Left
-        activeTabDesc.TextTruncate = Enum.TextTruncate.AtEnd
-        activeTabDesc.Parent = tabHeaderFrame
-    end
-
-    -- Tab Content Container Card (Hosts scrolling page frames)
-    local tabContentCard = tabViewContainer:FindFirstChild("TabContentCard")
-    if not tabContentCard then
-        tabContentCard = Instance.new("Frame")
-        tabContentCard.Name = "TabContentCard"
-        tabContentCard.Size = UDim2.new(1, 0, 1, -48)
-        tabContentCard.Position = UDim2.new(0, 0, 0, 48)
-        tabContentCard.BackgroundTransparency = 1
-        tabContentCard.BorderSizePixel = 0
-        tabContentCard.ClipsDescendants = false
-        tabContentCard.Parent = tabViewContainer
-        window.TabContentCard = tabContentCard
-    end
-
-    -- 2. Navigation Dock Panel (Right container: 160px width, Liquid Glass styling)
-    local navPanel = window.NavigationPanel
-    if not navPanel then
-        navPanel = Instance.new("Frame")
-        navPanel.Name = "NavigationPanel"
-        if rightParent == masterWindow then
-            navPanel.Size = UDim2.new(0, 160, 1, 0)
-            navPanel.Position = UDim2.new(1, -160, 0, 0)
-        else
-            navPanel.Size = UDim2.new(1, 0, 1, 0)
-            navPanel.Position = UDim2.new(0, 0, 0, 0)
-        end
-        navPanel.BackgroundColor3 = currentTheme.CardBg
-        navPanel.BackgroundTransparency = currentTheme.CardTransparency
-        navPanel.BorderSizePixel = 0
-        navPanel.ClipsDescendants = true
-        navPanel.Parent = rightParent
-        window.NavigationPanel = navPanel
-
-        local navCorner = Instance.new("UICorner")
-        navCorner.CornerRadius = UDim.new(0, 12)
-        navCorner.Parent = navPanel
-
-        local navStroke = Instance.new("UIStroke")
-        navStroke.Name = "NavStroke"
-        navStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-        navStroke.Color = currentTheme.Accent
-        navStroke.Thickness = 0.9
-        navStroke.Transparency = 0.65
-        navStroke.Parent = navPanel
-
-        -- Dock Header with Hub Title & Version
-        local navHeader = Instance.new("Frame")
-        navHeader.Name = "NavHeader"
-        navHeader.Size = UDim2.new(1, 0, 0, 34)
-        navHeader.Position = UDim2.new(0, 0, 0, 0)
-        navHeader.BackgroundTransparency = 1
-        navHeader.BorderSizePixel = 0
-        navHeader.Parent = navPanel
-
-        local hubTitle = Instance.new("TextLabel")
-        hubTitle.Name = "HubTitle"
-        hubTitle.Size = UDim2.new(1, -55, 1, 0)
-        hubTitle.Position = UDim2.new(0, 10, 0, 0)
-        hubTitle.BackgroundTransparency = 1
-        hubTitle.Font = Enum.Font.GothamBold
-        local titleText = config.HubTitle or window.HubTitle or window.Name or config.Name or "MONODY"
-        hubTitle.Text = string.upper(tostring(titleText))
-        hubTitle.TextColor3 = currentTheme.Accent
-        hubTitle.TextSize = 10.5
-        hubTitle.TextXAlignment = Enum.TextXAlignment.Left
-        hubTitle.TextTruncate = Enum.TextTruncate.AtEnd
-        hubTitle.Parent = navHeader
-
-        local hubVersion = Instance.new("TextLabel")
-        hubVersion.Name = "HubVersion"
-        hubVersion.Size = UDim2.new(0, 42, 1, 0)
-        hubVersion.Position = UDim2.new(1, -48, 0, 0)
-        hubVersion.BackgroundTransparency = 1
-        hubVersion.Font = Enum.Font.GothamBold
-        local verText = config.Version or window.Version or config.Subtitle or window.Subtitle or "v4.0"
-        hubVersion.Text = tostring(verText)
-        hubVersion.TextColor3 = currentTheme.TextMuted
-        hubVersion.TextSize = 9
-        hubVersion.TextXAlignment = Enum.TextXAlignment.Right
-        hubVersion.TextTruncate = Enum.TextTruncate.AtEnd
-        hubVersion.Parent = navHeader
-
-        local headerDivider = Instance.new("Frame")
-        headerDivider.Name = "HeaderDivider"
-        headerDivider.Size = UDim2.new(1, -16, 0, 1)
-        headerDivider.Position = UDim2.new(0, 8, 1, -1)
-        headerDivider.BackgroundColor3 = currentTheme.Border
-        headerDivider.BackgroundTransparency = 0.60
-        headerDivider.BorderSizePixel = 0
-        headerDivider.Parent = navHeader
-
-        -- Smooth ScrollingFrame for Tab Buttons with Neon-Accent Scrollbar
-        local tabScroll = Instance.new("ScrollingFrame")
-        tabScroll.Name = "TabScroll"
-        tabScroll.Size = UDim2.new(1, -6, 1, -38)
-        tabScroll.Position = UDim2.new(0, 3, 0, 36)
-        tabScroll.BackgroundTransparency = 1
-        tabScroll.BorderSizePixel = 0
-        tabScroll.ScrollBarThickness = 4
-        tabScroll.ScrollBarImageColor3 = currentTheme.Accent
-        tabScroll.ScrollBarImageTransparency = 0.30
-        tabScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-        tabScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-        tabScroll.VerticalScrollBarInset = Enum.ScrollBarInset.None
-        tabScroll.ElasticBehavior = Enum.ElasticBehavior.Always
-        tabScroll.Parent = navPanel
-
-        local scrollLayout = Instance.new("UIListLayout")
-        scrollLayout.Padding = UDim.new(0, 4)
-        scrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        scrollLayout.Parent = tabScroll
-
-        local scrollPadding = Instance.new("UIPadding")
-        scrollPadding.PaddingTop = UDim.new(0, 2)
-        scrollPadding.PaddingBottom = UDim.new(0, 8)
-        scrollPadding.PaddingLeft = UDim.new(0, 4)
-        scrollPadding.PaddingRight = UDim.new(0, 6)
-        scrollPadding.Parent = tabScroll
-
-        window.TabScroll = tabScroll
-    end
-
-    -- Setup Tab Tracking State on Window
-    window.Tabs = window.Tabs or {}
-    window.TabsList = window.TabsList or {}
-    window.ActiveTab = nil
-
-    local engine = {
-        Window = window,
-        TabViewContainer = tabViewContainer,
-        TabHeaderFrame = tabHeaderFrame,
-        TabContentCard = tabContentCard,
-        NavigationPanel = navPanel,
-        TabScroll = window.TabScroll or navPanel:FindFirstChild("TabScroll")
-    }
-
-    -- -------------------------------------------------------------------------
-    -- Switch Tab Core Logic
-    -- -------------------------------------------------------------------------
-    function engine:SwitchTab(tabName)
-        local targetTab = window.Tabs[tabName]
-        if not targetTab then return end
-
-        local theme = getActiveTheme()
-        window.ActiveTab = targetTab
-
-        -- Update all tab buttons
-        for _, tab in ipairs(window.TabsList) do
-            local isActive = (tab == targetTab)
-            if isActive then
-                playTween(tab.ButtonFrame, 0.2, {
-                    BackgroundColor3 = Color3.fromRGB(28, 20, 38),
-                    BackgroundTransparency = 0.30
-                })
-                tab.ActiveIndicator.BackgroundTransparency = 0
-                tab.ActiveIndicator.BackgroundColor3 = theme.Accent
-                tab.ButtonStroke.Color = theme.Accent
-                tab.ButtonStroke.Transparency = 0.25
-                tab.TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-                tab.IconLabel.ImageColor3 = theme.Accent
-            else
-                playTween(tab.ButtonFrame, 0.2, {
-                    BackgroundColor3 = Color3.fromRGB(20, 16, 32),
-                    BackgroundTransparency = 0.60
-                })
-                tab.ActiveIndicator.BackgroundTransparency = 1
-                tab.ButtonStroke.Color = Color3.fromRGB(48, 42, 68)
-                tab.ButtonStroke.Transparency = 0.50
-                tab.TitleLabel.TextColor3 = theme.TextLavender or Color3.fromRGB(195, 190, 215)
-                tab.IconLabel.ImageColor3 = theme.TextMuted or Color3.fromRGB(160, 155, 175)
-            end
-        end
-
-        -- Update Tab Header
-        if tabHeaderFrame then
-            local headerIcon = tabHeaderFrame:FindFirstChild("ActiveTabIcon")
-            local headerTitle = tabHeaderFrame:FindFirstChild("ActiveTabTitle")
-            local headerDesc = tabHeaderFrame:FindFirstChild("ActiveTabDesc")
-
-            if headerIcon then
-                headerIcon.Image = targetTab.IconId
-                headerIcon.ImageColor3 = theme.Accent
-            end
-            if headerTitle then
-                headerTitle.Text = targetTab.Name
-                headerTitle.TextColor3 = theme.Text or Color3.fromRGB(255, 255, 255)
-            end
-            if headerDesc then
-                headerDesc.Text = targetTab.Description or "Advanced Configurations"
-                headerDesc.TextColor3 = theme.TextMuted or Color3.fromRGB(160, 155, 175)
-            end
-        end
-
-        -- Toggle Pages
-        for _, tab in ipairs(window.TabsList) do
-            if tab.Page then
-                tab.Page.Visible = (tab == targetTab)
-            end
-        end
-
-        if type(window.OnTabChanged) == "function" then
-            pcall(window.OnTabChanged, targetTab.Name, targetTab)
-        end
-    end
-
-    -- -------------------------------------------------------------------------
-    -- Theme Update Listener
-    -- -------------------------------------------------------------------------
-    function engine:ApplyTheme(newTheme)
-        newTheme = newTheme or getActiveTheme()
-
-        if navPanel then
-            local stroke = navPanel:FindFirstChild("NavStroke")
-            if stroke then stroke.Color = newTheme.Accent end
-            local header = navPanel:FindFirstChild("NavHeader")
-            if header then
-                local title = header:FindFirstChild("HubTitle")
-                if title then title.TextColor3 = newTheme.Accent end
-                local ver = header:FindFirstChild("HubVersion")
-                if ver then ver.TextColor3 = newTheme.TextMuted end
-                local div = header:FindFirstChild("HeaderDivider")
-                if div then div.BackgroundColor3 = newTheme.Border end
-            end
-            local scroll = navPanel:FindFirstChild("TabScroll")
-            if scroll then
-                scroll.ScrollBarImageColor3 = newTheme.Accent
-            end
-        end
-
-        if tabHeaderFrame then
-            local hStroke = tabHeaderFrame:FindFirstChild("HeaderStroke")
-            if hStroke then hStroke.Color = newTheme.Accent end
-            local hIcon = tabHeaderFrame:FindFirstChild("ActiveTabIcon")
-            if hIcon then hIcon.ImageColor3 = newTheme.Accent end
-            local hTitle = tabHeaderFrame:FindFirstChild("ActiveTabTitle")
-            if hTitle then hTitle.TextColor3 = newTheme.Text end
-            local hDesc = tabHeaderFrame:FindFirstChild("ActiveTabDesc")
-            if hDesc then hDesc.TextColor3 = newTheme.TextMuted end
-        end
-
-        if window.ActiveTab then
-            self:SwitchTab(window.ActiveTab.Name)
-        end
-    end
-
-    if Theme and type(Theme.AddListener) == "function" then
-        Theme.AddListener(function(t)
-            engine:ApplyTheme(t)
+        dockLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+            LeftDock.CanvasSize = UDim2.new(0, 0, 0, dockLayout.AbsoluteContentSize.Y + 12)
         end)
     end
 
-    -- Hook Methods to Window Object
-    window.CreateTab = function(self, name, icon, description)
-        return Tabs.CreateTab(window, name, icon, description)
-    end
-    window.SelectTab = function(self, tabName)
-        engine:SwitchTab(tabName)
-    end
-    window.GetTab = function(self, tabName)
-        return window.Tabs[tabName]
-    end
-    window.SetHubTitle = function(self, newTitle)
-        if navPanel then
-            local hubTitle = navPanel:FindFirstChild("NavHeader") and navPanel.NavHeader:FindFirstChild("HubTitle")
-            if hubTitle then
-                hubTitle.Text = string.upper(tostring(newTitle))
-            end
-        end
-    end
-    window.SetVersion = function(self, newVer)
-        if navPanel then
-            local hubVersion = navPanel:FindFirstChild("NavHeader") and navPanel.NavHeader:FindFirstChild("HubVersion")
-            if hubVersion then
-                hubVersion.Text = tostring(newVer)
-            end
-        end
+    -- Right Content PageContainer (UDim2.new(1, -120, 1, -52) at UDim2.new(0, 112, 0, 44))
+    local PageContainer = window.PageContainer or window.TabViewContainer
+    if not PageContainer then
+        PageContainer = Instance.new("Frame")
+        PageContainer.Name = "PageContainer"
+        PageContainer.Size = UDim2.new(1, -120, 1, -52)
+        PageContainer.Position = UDim2.new(0, 112, 0, 44)
+        PageContainer.BackgroundTransparency = 1
+        PageContainer.BorderSizePixel = 0
+        PageContainer.ClipsDescendants = false
+        PageContainer.Active = false
+        PageContainer.ZIndex = 10
+        PageContainer.Parent = masterWindow
+        window.PageContainer = PageContainer
+        window.TabViewContainer = PageContainer
     end
 
-    window._tabsEngineInitialized = true
+    local engine = {
+        Window = window,
+        LeftDock = LeftDock,
+        PageContainer = PageContainer,
+        TabsList = {},
+        TabsByName = {},
+        ActiveTab = nil,
+        TabCounter = 0
+    }
+
+    function engine:SwitchTab(targetTab)
+        if not targetTab then return end
+        local targetName = type(targetTab) == "string" and targetTab or targetTab.Name
+        local tabObj = self.TabsByName[targetName] or targetTab
+        if not tabObj then return end
+
+        for _, t in ipairs(self.TabsList) do
+            local isTarget = (t == tabObj)
+            if t.PageFrame then
+                t.PageFrame.Visible = isTarget
+                if isTarget then
+                    t.PageFrame.CanvasPosition = Vector2.new(0, 0)
+                    UpdatePageCanvas(t.PageFrame)
+                    task.defer(function() UpdatePageCanvas(t.PageFrame) end)
+                end
+            end
+
+            local accent = getAccentColor()
+            if isTarget then
+                playTween(t.ButtonFrame, 0.18, {
+                    BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+                    BackgroundTransparency = 0.85
+                })
+                playTween(t.ButtonStroke, 0.18, {
+                    Color = accent,
+                    Transparency = 0.65,
+                    Thickness = 0.8
+                })
+                playTween(t.ActiveIndicator, 0.18, {
+                    BackgroundColor3 = accent,
+                    BackgroundTransparency = 0
+                })
+                playTween(t.IconLabel, 0.18, { ImageColor3 = accent })
+                playTween(t.TitleLabel, 0.18, { TextColor3 = accent })
+            else
+                playTween(t.ButtonFrame, 0.18, {
+                    BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+                    BackgroundTransparency = 0.96
+                })
+                playTween(t.ButtonStroke, 0.18, {
+                    Color = Color3.fromRGB(255, 255, 255),
+                    Transparency = 0.95,
+                    Thickness = 0.8
+                })
+                playTween(t.ActiveIndicator, 0.18, { BackgroundTransparency = 1 })
+                playTween(t.IconLabel, 0.18, { ImageColor3 = Color3.fromRGB(180, 180, 190) })
+                playTween(t.TitleLabel, 0.18, { TextColor3 = Color3.fromRGB(180, 180, 190) })
+            end
+        end
+
+        self.ActiveTab = tabObj
+        window.ActiveTab = tabObj
+    end
+
     window._tabsEngine = engine
-
+    window._tabsEngineInitialized = true
     return engine
 end
 
 -- -----------------------------------------------------------------------------
--- Tab Object API: Window:CreateTab(name, icon, description)
+-- CreateTab Implementation
 -- -----------------------------------------------------------------------------
-function Tabs.CreateTab(window, nameOrConfig, maybeIcon, maybeDesc)
-    local engine = Tabs.Init(window)
-    if not engine then return nil end
+function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
+    local window = selfOrWindow
+    local name = "Tab"
+    local hasIcon = false
+    local icon = nil
 
-    -- Normalize arguments
-    local name, icon, description
-    if type(nameOrConfig) == "table" then
-        name = nameOrConfig.Name or nameOrConfig.Title or "Tab"
-        icon = nameOrConfig.Icon or nameOrConfig.Image or "Home"
-        description = nameOrConfig.Description or nameOrConfig.Subtitle or ""
-    else
-        name = tostring(nameOrConfig or "Tab")
-        icon = maybeIcon or "Home"
-        description = maybeDesc or ""
+    if type(selfOrWindow) == "table" and selfOrWindow._tabsEngine then
+        window = selfOrWindow
     end
 
-    -- Avoid duplicate tab registration
-    if window.Tabs[name] then
-        return window.Tabs[name]
+    local rawIcon = nil
+    if type(nameOrConfig) == "string" then
+        name = nameOrConfig
+        rawIcon = maybeIcon
+    elseif type(nameOrConfig) == "table" then
+        name = nameOrConfig.Name or nameOrConfig.Title or name
+        rawIcon = nameOrConfig.Icon or maybeIcon
     end
 
-    local currentTheme = getActiveTheme()
-    local resolvedIcon = resolveIcon(icon)
-    local tabIndex = #window.TabsList + 1
+    if rawIcon ~= nil and rawIcon ~= 0 and rawIcon ~= "" then
+        hasIcon = true
+        icon = rawIcon
+    end
 
-    -- 1. Create Tab Button Pill (28px height)
+    local engine = window._tabsEngine or Tabs.Init(window)
+    engine.TabCounter = engine.TabCounter + 1
+    local tabIndex = engine.TabCounter
+
+    local resolvedIcon = hasIcon and resolveIcon(icon) or ""
+    local accent = getAccentColor()
+
+    -- 1. Tab Button Pill (UDim2.new(1, -4, 0, 26) inside LeftDock)
     local tabBtn = Instance.new("TextButton")
-    tabBtn.Name = "DockBtn_" .. string.gsub(name, "%s+", "_")
-    tabBtn.Size = UDim2.new(1, 0, 0, 28)
+    tabBtn.Name = "DockBtn_" .. string.gsub(name, "[^%w_]+", "_")
+    tabBtn.Size = UDim2.new(1, -4, 0, 26)
     tabBtn.LayoutOrder = tabIndex
-    tabBtn.BackgroundColor3 = Color3.fromRGB(20, 16, 32)
-    tabBtn.BackgroundTransparency = 0.60
+    tabBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    tabBtn.BackgroundTransparency = 0.96
     tabBtn.Text = ""
     tabBtn.AutoButtonColor = false
     tabBtn.Active = true
     tabBtn.Selectable = true
     tabBtn.ZIndex = 16
-    tabBtn.Parent = engine.TabScroll
+    tabBtn.Parent = engine.LeftDock
 
     local tabCorner = Instance.new("UICorner")
     tabCorner.CornerRadius = UDim.new(0, 8)
@@ -619,17 +348,17 @@ function Tabs.CreateTab(window, nameOrConfig, maybeIcon, maybeDesc)
     local tabStroke = Instance.new("UIStroke")
     tabStroke.Name = "TabStroke"
     tabStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    tabStroke.Color = Color3.fromRGB(48, 42, 68)
+    tabStroke.Color = Color3.fromRGB(255, 255, 255)
     tabStroke.Thickness = 0.8
-    tabStroke.Transparency = 0.50
+    tabStroke.Transparency = 0.95
     tabStroke.Parent = tabBtn
 
-    -- Active indicator pill (vertical 3px red neon bar at left edge)
+    -- Left Active Pill Indicator (3x14)
     local activePill = Instance.new("Frame")
     activePill.Name = "ActiveIndicator"
     activePill.Size = UDim2.new(0, 3, 0, 14)
     activePill.Position = UDim2.new(0, 2, 0.5, -7)
-    activePill.BackgroundColor3 = currentTheme.Accent
+    activePill.BackgroundColor3 = accent
     activePill.BackgroundTransparency = 1
     activePill.BorderSizePixel = 0
     activePill.ZIndex = 17
@@ -638,454 +367,199 @@ function Tabs.CreateTab(window, nameOrConfig, maybeIcon, maybeDesc)
     local pillCorner = Instance.new("UICorner")
     pillCorner.CornerRadius = UDim.new(1, 0)
     pillCorner.Parent = activePill
+    if Theme and Theme.RegisterFill then Theme.RegisterFill(activePill, 0) end
 
-    -- Vector Lucide icon
+    -- Tab Icon (14x14)
     local iconLabel = Instance.new("ImageLabel")
     iconLabel.Name = "TabIcon"
     iconLabel.Size = UDim2.new(0, 14, 0, 14)
-    iconLabel.Position = UDim2.new(0, 9, 0.5, -7)
+    iconLabel.Position = UDim2.new(0, 7, 0.5, -7)
     iconLabel.BackgroundTransparency = 1
     iconLabel.Image = resolvedIcon
-    iconLabel.ImageColor3 = currentTheme.TextMuted or Color3.fromRGB(160, 155, 175)
+    iconLabel.Visible = hasIcon
+    iconLabel.ImageColor3 = Color3.fromRGB(180, 180, 190)
     iconLabel.ZIndex = 17
     iconLabel.Parent = tabBtn
 
-    -- Title text (GothamBold, 9.5px)
+    -- Title Label (GothamBold 9px)
     local titleLabel = Instance.new("TextLabel")
     titleLabel.Name = "TabTitle"
-    titleLabel.Size = UDim2.new(1, -32, 1, 0)
-    titleLabel.Position = UDim2.new(0, 28, 0, 0)
+    titleLabel.Size = hasIcon and UDim2.new(1, -26, 1, 0) or UDim2.new(1, -12, 1, 0)
+    titleLabel.Position = hasIcon and UDim2.new(0, 25, 0, 0) or UDim2.new(0, 8, 0, 0)
     titleLabel.BackgroundTransparency = 1
     titleLabel.Font = Enum.Font.GothamBold
     titleLabel.Text = name
-    titleLabel.TextColor3 = currentTheme.TextLavender or Color3.fromRGB(195, 190, 215)
-    titleLabel.TextSize = 9.5
+    titleLabel.TextColor3 = Color3.fromRGB(180, 180, 190)
+    titleLabel.TextSize = 9
     titleLabel.TextXAlignment = Enum.TextXAlignment.Left
     titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
     titleLabel.ZIndex = 17
     titleLabel.Parent = tabBtn
 
-    -- 2. Create Tab Page Frame (Auto-sizing Scrolling container with padding and list layout)
-    local tabPage = Instance.new("ScrollingFrame")
-    tabPage.Name = "TabPage_" .. string.gsub(name, "%s+", "_")
-    tabPage.Size = UDim2.new(1, 0, 1, 0)
-    tabPage.Position = UDim2.new(0, 0, 0, 0)
-    tabPage.BackgroundTransparency = 1
-    tabPage.BorderSizePixel = 0
-    tabPage.ScrollBarThickness = 4
-    tabPage.ScrollBarImageColor3 = currentTheme.Accent
-    tabPage.ScrollBarImageTransparency = 0.30
-    tabPage.CanvasSize = UDim2.new(0, 0, 0, 0)
-    tabPage.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    tabPage.VerticalScrollBarInset = Enum.ScrollBarInset.None
-    tabPage.ElasticBehavior = Enum.ElasticBehavior.Always
-    tabPage.Visible = false
-    tabPage.Parent = engine.TabContentCard
+    -- 2. ScrollingFrame Page inside PageContainer
+    local pageScroll = Instance.new("ScrollingFrame")
+    pageScroll.Name = "Page_" .. string.gsub(name, "[^%w_]+", "_")
+    pageScroll.Size = UDim2.new(1, 0, 1, 0)
+    pageScroll.Position = UDim2.new(0, 0, 0, 0)
+    pageScroll.BackgroundTransparency = 1
+    pageScroll.BorderSizePixel = 0
+    pageScroll.ScrollBarThickness = (name == "Home" and 3 or 4)
+    pageScroll.ScrollBarImageColor3 = accent
+    pageScroll.ScrollBarImageTransparency = 0.30
+    pageScroll.VerticalScrollBarInset = Enum.ScrollBarInset.None
+    pageScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+    pageScroll.ElasticBehavior = Enum.ElasticBehavior.Always
+    pageScroll.ClipsDescendants = true
+    pageScroll.Visible = false
+    pageScroll.ZIndex = 10
+    pageScroll.Parent = engine.PageContainer
+    if Theme and Theme.RegisterScrollbar then Theme.RegisterScrollbar(pageScroll) end
 
-    local pageLayout = Instance.new("UIListLayout")
-    pageLayout.Padding = UDim.new(0, 6)
-    pageLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    pageLayout.Parent = tabPage
+    local pageList = Instance.new("UIListLayout")
+    pageList.SortOrder = Enum.SortOrder.LayoutOrder
+    pageList.Padding = UDim.new(0, 6)
+    pageList.Parent = pageScroll
 
-    local pagePadding = Instance.new("UIPadding")
-    pagePadding.PaddingTop = UDim.new(0, 2)
-    pagePadding.PaddingBottom = UDim.new(0, 8)
-    pagePadding.PaddingLeft = UDim.new(0, 2)
-    pagePadding.PaddingRight = UDim.new(0, 6)
-    pagePadding.Parent = tabPage
+    local pagePad = Instance.new("UIPadding")
+    pagePad.PaddingTop = UDim.new(0, 2)
+    pagePad.PaddingBottom = UDim.new(0, 8)
+    pagePad.PaddingLeft = UDim.new(0, 2)
+    pagePad.PaddingRight = UDim.new(0, 6)
+    pagePad.Parent = pageScroll
 
-    -- 3. Construct Tab Instance Object
+    pageList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        UpdatePageCanvas(pageScroll)
+    end)
+    pageScroll.ChildAdded:Connect(function()
+        task.defer(function() UpdatePageCanvas(pageScroll) end)
+    end)
+
+    -- Tab Object Table
     local Tab = {
         Name = name,
-        Icon = icon,
-        IconId = resolvedIcon,
-        Description = description,
-        Button = tabBtn,
+        Index = tabIndex,
         ButtonFrame = tabBtn,
         ButtonStroke = tabStroke,
         ActiveIndicator = activePill,
         IconLabel = iconLabel,
         TitleLabel = titleLabel,
-        Page = tabPage,
-        Container = tabPage,
-        CurrentCard = nil,
+        PageFrame = pageScroll,
+        Container = pageScroll,
         Window = window,
-        Engine = engine
+        Sections = {}
     }
-    setmetatable(Tab, Tabs)
 
-    -- Hover transitions (Color, stroke transparency, text brightness)
+    -- Hover animations
     tabBtn.MouseEnter:Connect(function()
-        if window.ActiveTab ~= Tab then
-            local theme = getActiveTheme()
-            playTween(tabBtn, 0.15, { BackgroundTransparency = 0.40 })
-            playTween(tabStroke, 0.15, { Color = theme.Accent, Transparency = 0.35 })
-            playTween(titleLabel, 0.15, { TextColor3 = Color3.fromRGB(255, 255, 255) })
-            playTween(iconLabel, 0.15, { ImageColor3 = Color3.fromRGB(255, 255, 255) })
+        if engine.ActiveTab ~= Tab then
+            playTween(tabBtn, 0.15, { BackgroundTransparency = 0.88 })
+            playTween(tabStroke, 0.15, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.80 })
         end
     end)
-
     tabBtn.MouseLeave:Connect(function()
-        if window.ActiveTab ~= Tab then
-            local theme = getActiveTheme()
-            playTween(tabBtn, 0.15, { BackgroundTransparency = 0.60 })
-            playTween(tabStroke, 0.15, { Color = Color3.fromRGB(48, 42, 68), Transparency = 0.50 })
-            playTween(titleLabel, 0.15, { TextColor3 = theme.TextLavender or Color3.fromRGB(195, 190, 215) })
-            playTween(iconLabel, 0.15, { ImageColor3 = theme.TextMuted or Color3.fromRGB(160, 155, 175) })
+        if engine.ActiveTab ~= Tab then
+            playTween(tabBtn, 0.15, { BackgroundTransparency = 0.96 })
+            playTween(tabStroke, 0.15, { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.95 })
         end
     end)
 
     tabBtn.MouseButton1Click:Connect(function()
-        Tab:Activate()
+        engine:SwitchTab(Tab)
     end)
 
-    -- Register Tab
-    window.Tabs[name] = Tab
-    table.insert(window.TabsList, Tab)
+    function Tab:Select()
+        engine:SwitchTab(self)
+    end
 
-    -- First tab activates automatically
-    if tabIndex == 1 then
-        Tab:Activate()
+    -- Chained Element Creation Methods
+    function Tab:CreateSection(sectionTitle)
+        local Cards = getComponent("Cards")
+        if Cards and Cards.CreateCard then
+            local card = Cards.CreateCard(self.PageFrame, sectionTitle)
+            table.insert(self.Sections, card)
+            return card
+        end
+        error("[MonodyLibrary] Cards module not loaded.")
+    end
+    Tab.AddSection = Tab.CreateSection
+    Tab.CreateCard = Tab.CreateSection
+
+    function Tab:CreateButton(btnConfig)
+        local Buttons = getComponent("Buttons")
+        if Buttons and Buttons.CreateButton then
+            return Buttons.CreateButton(self.PageFrame, btnConfig)
+        end
+    end
+    Tab.AddButton = Tab.CreateButton
+
+    function Tab:CreateToggle(toggleConfig)
+        local Toggles = getComponent("Toggles")
+        if Toggles and Toggles.CreateToggle then
+            return Toggles.CreateToggle(self.PageFrame, toggleConfig)
+        end
+    end
+    Tab.AddToggle = Tab.CreateToggle
+
+    function Tab:CreateSlider(sliderConfig)
+        local Sliders = getComponent("Sliders")
+        if Sliders and Sliders.CreateSlider then
+            return Sliders.CreateSlider(self.PageFrame, sliderConfig)
+        end
+    end
+    Tab.AddSlider = Tab.CreateSlider
+
+    function Tab:CreateDropdown(dropConfig)
+        local Dropdowns = getComponent("Dropdowns")
+        if Dropdowns and Dropdowns.CreateDropdown then
+            return Dropdowns.CreateDropdown(self.PageFrame, dropConfig)
+        end
+    end
+    Tab.AddDropdown = Tab.CreateDropdown
+    Tab.AddChoice = Tab.CreateDropdown
+
+    function Tab:CreateInput(inputConfig)
+        local Inputs = getComponent("Inputs")
+        if Inputs and Inputs.CreateInput then
+            return Inputs.CreateInput(self.PageFrame, inputConfig)
+        end
+    end
+    Tab.AddInput = Tab.CreateInput
+
+    function Tab:CreateKeybind(keybindConfig)
+        local Keybinds = getComponent("Keybinds")
+        if Keybinds and Keybinds.CreateKeybind then
+            return Keybinds.CreateKeybind(self.PageFrame, keybindConfig)
+        end
+    end
+    Tab.AddKeybind = Tab.CreateKeybind
+
+    function Tab:CreateColorPicker(colorConfig)
+        local Colorpickers = getComponent("Colorpickers")
+        if Colorpickers and Colorpickers.CreateColorPicker then
+            return Colorpickers.CreateColorPicker(self.PageFrame, colorConfig)
+        end
+    end
+    Tab.AddColorPicker = Tab.CreateColorPicker
+
+    function Tab:CreateLabel(labelText)
+        local Labels = getComponent("Labels")
+        if Labels and Labels.CreateLabel then
+            return Labels.CreateLabel(self.PageFrame, labelText)
+        end
+    end
+    Tab.AddLabel = Tab.CreateLabel
+
+    table.insert(engine.TabsList, Tab)
+    engine.TabsByName[name] = Tab
+    table.insert(window.Tabs, Tab)
+
+    -- Auto-select first tab
+    if #engine.TabsList == 1 then
+        engine:SwitchTab(Tab)
     end
 
     return Tab
 end
-
--- -----------------------------------------------------------------------------
--- Tab Instance Methods
--- -----------------------------------------------------------------------------
-
-function Tabs:Activate()
-    if self.Engine then
-        self.Engine:SwitchTab(self.Name)
-    elseif self.Window and self.Window.SelectTab then
-        self.Window:SelectTab(self.Name)
-    end
-end
-
-function Tabs:SetTitle(newTitle)
-    if not newTitle or newTitle == "" then return end
-    local oldName = self.Name
-    self.Name = tostring(newTitle)
-    self.TitleLabel.Text = self.Name
-
-    if self.Window and self.Window.Tabs then
-        self.Window.Tabs[oldName] = nil
-        self.Window.Tabs[self.Name] = self
-    end
-
-    if self.Window and self.Window.ActiveTab == self then
-        local headerTitle = self.Engine.TabHeaderFrame and self.Engine.TabHeaderFrame:FindFirstChild("ActiveTabTitle")
-        if headerTitle then
-            headerTitle.Text = self.Name
-        end
-    end
-end
-
-function Tabs:SetIcon(newIcon)
-    if not newIcon then return end
-    local resolved = resolveIcon(newIcon)
-    self.Icon = newIcon
-    self.IconId = resolved
-    self.IconLabel.Image = resolved
-
-    if self.Window and self.Window.ActiveTab == self then
-        local headerIcon = self.Engine.TabHeaderFrame and self.Engine.TabHeaderFrame:FindFirstChild("ActiveTabIcon")
-        if headerIcon then
-            headerIcon.Image = resolved
-        end
-    end
-end
-
-function Tabs:SetDescription(newDesc)
-    self.Description = tostring(newDesc or "")
-    if self.Window and self.Window.ActiveTab == self then
-        local headerDesc = self.Engine.TabHeaderFrame and self.Engine.TabHeaderFrame:FindFirstChild("ActiveTabDesc")
-        if headerDesc then
-            headerDesc.Text = self.Description
-        end
-    end
-end
-
-function Tabs:GetContainer()
-    return self.Page
-end
-
-function Tabs:GetPage()
-    return self.Page
-end
-
-function Tabs:GetButton()
-    return self.ButtonFrame
-end
-
--- -----------------------------------------------------------------------------
--- Card / Section System (Liquid Glass Card creation on Tab)
--- -----------------------------------------------------------------------------
-function Tabs:CreateCard(cardTitle)
-    local CardsComp = getComponent("Cards")
-    if CardsComp and type(CardsComp.CreateCard) == "function" then
-        local card = CardsComp:CreateCard(self.Page, cardTitle)
-        self.CurrentCard = card
-        return card
-    end
-
-    -- Built-in Liquid Glass Card Container
-    local currentTheme = getActiveTheme()
-
-    local cardFrame = Instance.new("Frame")
-    cardFrame.Name = "Card_" .. (cardTitle and string.gsub(cardTitle, "%s+", "_") or "Group")
-    cardFrame.Size = UDim2.new(1, 0, 0, 0)
-    cardFrame.AutomaticSize = Enum.AutomaticSize.Y
-    cardFrame.BackgroundColor3 = currentTheme.CardBg
-    cardFrame.BackgroundTransparency = currentTheme.CardTransparency
-    cardFrame.BorderSizePixel = 0
-    cardFrame.ClipsDescendants = false
-    cardFrame.Parent = self.Page
-
-    local cardCorner = Instance.new("UICorner")
-    cardCorner.CornerRadius = UDim.new(0, 10)
-    cardCorner.Parent = cardFrame
-
-    local cardStroke = Instance.new("UIStroke")
-    cardStroke.Name = "CardStroke"
-    cardStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    cardStroke.Color = currentTheme.Accent
-    cardStroke.Thickness = 0.8
-    cardStroke.Transparency = 0.70
-    cardStroke.Parent = cardFrame
-
-    local cardLayout = Instance.new("UIListLayout")
-    cardLayout.Padding = UDim.new(0, 5)
-    cardLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    cardLayout.Parent = cardFrame
-
-    local cardPadding = Instance.new("UIPadding")
-    cardPadding.PaddingTop = UDim.new(0, 8)
-    cardPadding.PaddingBottom = UDim.new(0, 8)
-    cardPadding.PaddingLeft = UDim.new(0, 8)
-    cardPadding.PaddingRight = UDim.new(0, 8)
-    cardPadding.Parent = cardFrame
-
-    local titleLabel = nil
-    if cardTitle and cardTitle ~= "" then
-        titleLabel = Instance.new("TextLabel")
-        titleLabel.Name = "CardTitle"
-        titleLabel.Size = UDim2.new(1, 0, 0, 18)
-        titleLabel.BackgroundTransparency = 1
-        titleLabel.Font = Enum.Font.GothamBold
-        titleLabel.Text = tostring(cardTitle)
-        titleLabel.TextColor3 = currentTheme.Accent
-        titleLabel.TextSize = 10.5
-        titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-        titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
-        titleLabel.LayoutOrder = 0
-        titleLabel.Parent = cardFrame
-    end
-
-    local CardObj = {
-        Frame = cardFrame,
-        Container = cardFrame,
-        TitleLabel = titleLabel,
-        Tab = self
-    }
-
-    function CardObj:SetTitle(newTitle)
-        if titleLabel then
-            titleLabel.Text = tostring(newTitle)
-        end
-    end
-
-    function CardObj:GetContainer()
-        return cardFrame
-    end
-
-    -- Delegate Component Methods to Card
-    function CardObj:CreateButton(cfg)
-        local btnComp = getComponent("Buttons")
-        if btnComp and (btnComp.CreateButton or btnComp.Create) then
-            local fn = btnComp.CreateButton or btnComp.Create
-            return fn(btnComp, cardFrame, cfg)
-        end
-        return nil
-    end
-
-    function CardObj:CreateToggle(cfg)
-        local tglComp = getComponent("Toggles")
-        if tglComp and (tglComp.CreateToggle or tglComp.Create) then
-            local fn = tglComp.CreateToggle or tglComp.Create
-            return fn(tglComp, cardFrame, cfg)
-        end
-        return nil
-    end
-
-    function CardObj:CreateSlider(cfg)
-        local sldComp = getComponent("Sliders")
-        if sldComp and (sldComp.CreateSlider or sldComp.Create) then
-            local fn = sldComp.CreateSlider or sldComp.Create
-            return fn(sldComp, cardFrame, cfg)
-        end
-        return nil
-    end
-
-    function CardObj:CreateDropdown(cfg)
-        local drpComp = getComponent("Dropdowns")
-        if drpComp and (drpComp.CreateDropdown or drpComp.Create) then
-            local fn = drpComp.CreateDropdown or drpComp.Create
-            return fn(drpComp, cardFrame, cfg)
-        end
-        return nil
-    end
-
-    function CardObj:CreateColorPicker(cfg)
-        local clrComp = getComponent("Colorpickers") or getComponent("ColorPickers")
-        if clrComp and (clrComp.CreateColorPicker or clrComp.Create) then
-            local fn = clrComp.CreateColorPicker or clrComp.Create
-            return fn(clrComp, cardFrame, cfg)
-        end
-        return nil
-    end
-
-    function CardObj:CreateKeybind(cfg)
-        local kbComp = getComponent("Keybinds")
-        if kbComp and (kbComp.CreateKeybind or kbComp.Create) then
-            local fn = kbComp.CreateKeybind or kbComp.Create
-            return fn(kbComp, cardFrame, cfg)
-        end
-        return nil
-    end
-
-    function CardObj:CreateInput(cfg)
-        local inpComp = getComponent("Inputs")
-        if inpComp and (inpComp.CreateInput or inpComp.Create) then
-            local fn = inpComp.CreateInput or inpComp.Create
-            return fn(inpComp, cardFrame, cfg)
-        end
-        return nil
-    end
-
-    function CardObj:CreateLabel(text)
-        local lblComp = getComponent("Labels")
-        if lblComp and (lblComp.CreateLabel or lblComp.Create) then
-            local fn = lblComp.CreateLabel or lblComp.Create
-            return fn(lblComp, cardFrame, text)
-        end
-        return nil
-    end
-
-    function CardObj:CreateParagraph(cfg)
-        local lblComp = getComponent("Labels")
-        if lblComp and (lblComp.CreateParagraph or lblComp.Paragraph) then
-            local fn = lblComp.CreateParagraph or lblComp.Paragraph
-            return fn(lblComp, cardFrame, cfg)
-        end
-        return nil
-    end
-
-    self.CurrentCard = CardObj
-    return CardObj
-end
-
-Tabs.CreateSection = Tabs.CreateCard
-
--- -----------------------------------------------------------------------------
--- Direct Control Delegators on Tab (Mounts to CurrentCard or Tab.Page)
--- -----------------------------------------------------------------------------
-local function resolveTargetContainer(tab)
-    if tab.CurrentCard and tab.CurrentCard.Container then
-        return tab.CurrentCard.Container
-    end
-    return tab.Page
-end
-
-function Tabs:CreateButton(cfg)
-    local target = resolveTargetContainer(self)
-    local btnComp = getComponent("Buttons")
-    if btnComp and (btnComp.CreateButton or btnComp.Create) then
-        local fn = btnComp.CreateButton or btnComp.Create
-        return fn(btnComp, target, cfg)
-    end
-    return nil
-end
-
-function Tabs:CreateToggle(cfg)
-    local target = resolveTargetContainer(self)
-    local tglComp = getComponent("Toggles")
-    if tglComp and (tglComp.CreateToggle or tglComp.Create) then
-        local fn = tglComp.CreateToggle or tglComp.Create
-        return fn(tglComp, target, cfg)
-    end
-    return nil
-end
-
-function Tabs:CreateSlider(cfg)
-    local target = resolveTargetContainer(self)
-    local sldComp = getComponent("Sliders")
-    if sldComp and (sldComp.CreateSlider or sldComp.Create) then
-        local fn = sldComp.CreateSlider or sldComp.Create
-        return fn(sldComp, target, cfg)
-    end
-    return nil
-end
-
-function Tabs:CreateDropdown(cfg)
-    local target = resolveTargetContainer(self)
-    local drpComp = getComponent("Dropdowns")
-    if drpComp and (drpComp.CreateDropdown or drpComp.Create) then
-        local fn = drpComp.CreateDropdown or drpComp.Create
-        return fn(drpComp, target, cfg)
-    end
-    return nil
-end
-
-function Tabs:CreateColorPicker(cfg)
-    local target = resolveTargetContainer(self)
-    local clrComp = getComponent("Colorpickers") or getComponent("ColorPickers")
-    if clrComp and (clrComp.CreateColorPicker or clrComp.Create) then
-        local fn = clrComp.CreateColorPicker or clrComp.Create
-        return fn(clrComp, target, cfg)
-    end
-    return nil
-end
-
-function Tabs:CreateKeybind(cfg)
-    local target = resolveTargetContainer(self)
-    local kbComp = getComponent("Keybinds")
-    if kbComp and (kbComp.CreateKeybind or kbComp.Create) then
-        local fn = kbComp.CreateKeybind or kbComp.Create
-        return fn(kbComp, target, cfg)
-    end
-    return nil
-end
-
-function Tabs:CreateInput(cfg)
-    local target = resolveTargetContainer(self)
-    local inpComp = getComponent("Inputs")
-    if inpComp and (inpComp.CreateInput or inpComp.Create) then
-        local fn = inpComp.CreateInput or inpComp.Create
-        return fn(inpComp, target, cfg)
-    end
-    return nil
-end
-
-function Tabs:CreateLabel(text)
-    local target = resolveTargetContainer(self)
-    local lblComp = getComponent("Labels")
-    if lblComp and (lblComp.CreateLabel or lblComp.Create) then
-        local fn = lblComp.CreateLabel or lblComp.Create
-        return fn(lblComp, target, text)
-    end
-    return nil
-end
-
-function Tabs:CreateParagraph(cfg)
-    local target = resolveTargetContainer(self)
-    local lblComp = getComponent("Labels")
-    if lblComp and (lblComp.CreateParagraph or lblComp.Paragraph) then
-        local fn = lblComp.CreateParagraph or lblComp.Paragraph
-        return fn(lblComp, target, cfg)
-    end
-    return nil
-end
+Tabs.AddTab = Tabs.CreateTab
 
 return Tabs

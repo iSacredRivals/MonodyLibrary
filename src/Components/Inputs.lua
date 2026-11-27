@@ -185,6 +185,7 @@ function Inputs.CreateInput(selfOrParent, maybeParentOrConfig, maybeConfig)
     if removeTextOnFocus == nil then
         removeTextOnFocus = config.ClearTextOnFocus or false
     end
+    local removeTextAfterFocusLost = (config.RemoveTextAfterFocusLost == true)
     local numbersOnly = config.NumbersOnly or false
     local characterLimit = config.CharacterLimit or 0
     local onEnter = config.OnEnter or false
@@ -333,6 +334,8 @@ function Inputs.CreateInput(selfOrParent, maybeParentOrConfig, maybeConfig)
         })
     end)
 
+    local InputObject = {}
+
     textBox.FocusLost:Connect(function(enterPressed)
         tween(pillStroke, 0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, {
             Color = Theme.GetCurrentTheme().Border,
@@ -344,15 +347,21 @@ function Inputs.CreateInput(selfOrParent, maybeParentOrConfig, maybeConfig)
         })
 
         local finalText = sanitize(textBox.Text)
-        textBox.Text = finalText
+        if removeTextAfterFocusLost then
+            textBox.Text = ""
+        else
+            textBox.Text = finalText
+        end
+
+        InputObject.CurrentValue = finalText
+        InputObject.Value = finalText
+        setFlag(flag, finalText)
 
         if onEnter then
             if enterPressed then
-                setFlag(flag, finalText)
                 pcall(callback, finalText, true)
             end
         else
-            setFlag(flag, finalText)
             pcall(callback, finalText, enterPressed)
         end
     end)
@@ -367,16 +376,25 @@ function Inputs.CreateInput(selfOrParent, maybeParentOrConfig, maybeConfig)
     end)
 
     -- Initial Flag Setup
+    InputObject.CurrentValue = initialText
+    InputObject.Value = initialText
+
     if flag then
         setFlag(flag, textBox.Text)
+        if Flags and Flags.RegisterElement then
+            Flags:RegisterElement(flag, InputObject, initialText, "Input", function(val, suppress)
+                InputObject:Set(val, suppress)
+            end, function()
+                return InputObject:Get()
+            end)
+        end
     end
-
-    -- Controller Object
-    local InputObject = {}
 
     function InputObject:Set(text, suppressCallback)
         local cleaned = sanitize(tostring(text or ""))
         textBox.Text = cleaned
+        InputObject.CurrentValue = cleaned
+        InputObject.Value = cleaned
         setFlag(flag, cleaned)
         if not suppressCallback then
             pcall(callback, cleaned)
@@ -389,6 +407,8 @@ function Inputs.CreateInput(selfOrParent, maybeParentOrConfig, maybeConfig)
 
     function InputObject:Clear()
         textBox.Text = ""
+        InputObject.CurrentValue = ""
+        InputObject.Value = ""
         setFlag(flag, "")
     end
 

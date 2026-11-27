@@ -6,6 +6,8 @@
     Repository: https://github.com/iSacredRivals/MonodyLibrary
     Design: Liquid Glass, Crimson/Scarlet Neon Glow, Responsive Mobile UIScale,
             Lucide Vector Iconography, Real-time Flag & Configuration Persistence.
+    Rayfield Gen2 Parity: Complete drop-in compatibility and global aliases.
+    Strictly Zero Emojis - 100% English.
     ================================================================================
 ]]
 
@@ -14,6 +16,8 @@ local Monody = {
     Author = "by Darling & SacredRivals",
     Flags = {},
     ActiveWindows = {},
+    _defaultConfigFolder = "MonodyHub",
+    _defaultConfigFile = "Configuration"
 }
 
 -- -----------------------------------------------------------------------------
@@ -121,20 +125,27 @@ end
 local Theme = nil
 pcall(function() Theme = require(script.Parent.Core.Theme) end)
 if not Theme then pcall(function() Theme = require(script.Core.Theme) end) end
+Monody.Theme = Theme
 
 local Icons = nil
 pcall(function() Icons = require(script.Parent.Core.Icons) end)
 if not Icons then pcall(function() Icons = require(script.Core.Icons) end) end
+Monody.Icons = Icons
 
 local Signals = nil
 pcall(function() Signals = require(script.Parent.Core.Signals) end)
 if not Signals then pcall(function() Signals = require(script.Core.Signals) end) end
+Monody.Signals = Signals
 
 local Flags = nil
 pcall(function() Flags = require(script.Parent.Core.Flags) end)
 if not Flags then pcall(function() Flags = require(script.Core.Flags) end) end
-if Flags and Flags.Registry then
-    Monody.Flags = Flags.Registry
+if Flags then
+    if Flags.AttachToLibrary then
+        Flags:AttachToLibrary(Monody)
+    else
+        Monody.Flags = Flags
+    end
 end
 
 local Window = nil
@@ -214,10 +225,33 @@ end
 function Monody:CreateWindow(config)
     config = config or {}
 
+    -- Handle Discord Prompt / Invite
+    if config.Discord and config.Discord.Enabled and config.Discord.Invite then
+        task.spawn(function()
+            local invite = tostring(config.Discord.Invite):gsub("^https?://discord%.gg/", "")
+            local inviteUrl = "https://discord.gg/" .. invite
+            local copySuccess = false
+            if setclipboard then
+                pcall(setclipboard, inviteUrl)
+                copySuccess = true
+            end
+            if Monody.Notify then
+                Monody:Notify({
+                    Title = "Discord Server",
+                    Content = copySuccess and "Discord invite link copied to clipboard!" or ("Join Discord: " .. inviteUrl),
+                    Duration = 6,
+                    Image = "Discord"
+                })
+            end
+        end)
+    end
+
     -- Wire Configuration Saving if defined in window options
     if config.ConfigurationSaving and config.ConfigurationSaving.Enabled and Flags then
-        local folder = config.ConfigurationSaving.FolderName or "MonodyHub"
+        local folder = config.ConfigurationSaving.FolderName or config.Name or "MonodyHub"
         local file = config.ConfigurationSaving.FileName or "Configuration"
+        Monody._defaultConfigFolder = folder
+        Monody._defaultConfigFile = file
         if config.ConfigurationSaving.AutoSave ~= false then
             Flags.SetAutoSave(true, config.ConfigurationSaving.AutoSaveInterval or 30, folder, file)
         end
@@ -226,15 +260,25 @@ function Monody:CreateWindow(config)
     -- Key System flow
     if config.KeySystem and KeySystem then
         local keySettings = config.KeySettings or {}
-        local windowInstance = nil
+        local win = Window:New(config)
+        table.insert(Monody.ActiveWindows, win)
+        if win.MasterWindow then
+            win.MasterWindow.Visible = false
+        elseif win.Main then
+            win.Main.Visible = false
+        end
 
-        KeySystem.New(keySettings, function()
-            windowInstance = Window:New(config)
-            table.insert(Monody.ActiveWindows, windowInstance)
-            return windowInstance
-        end)
+        keySettings.OnSuccess = function()
+            if win.MasterWindow then
+                win.MasterWindow.Visible = true
+            elseif win.Main then
+                win.Main.Visible = true
+            end
+        end
+        keySettings.Callback = keySettings.OnSuccess
 
-        return windowInstance or Window:New(config)
+        KeySystem.New(keySettings, keySettings.OnSuccess)
+        return win
     end
 
     local win = Window:New(config)
@@ -257,6 +301,8 @@ function Monody:Prompt(config)
 end
 
 function Monody:SaveConfiguration(folderName, fileName)
+    folderName = folderName or Monody._defaultConfigFolder
+    fileName = fileName or Monody._defaultConfigFile
     if Flags and Flags.SaveConfiguration then
         return Flags.SaveConfiguration(folderName, fileName)
     end
@@ -264,13 +310,34 @@ function Monody:SaveConfiguration(folderName, fileName)
 end
 
 function Monody:LoadConfiguration(folderName, fileName, suppressCallback)
+    folderName = folderName or Monody._defaultConfigFolder
+    fileName = fileName or Monody._defaultConfigFile
     if Flags and Flags.LoadConfiguration then
         return Flags.LoadConfiguration(folderName, fileName, suppressCallback)
     end
     return false
 end
 
+function Monody:DeleteConfiguration(folderName, fileName)
+    folderName = folderName or Monody._defaultConfigFolder
+    fileName = fileName or Monody._defaultConfigFile
+    if Flags and Flags.DeleteConfiguration then
+        return Flags.DeleteConfiguration(folderName, fileName)
+    end
+    return false
+end
+
+function Monody:GetConfigurations(folderName)
+    folderName = folderName or Monody._defaultConfigFolder
+    if Flags and Flags.GetConfigurations then
+        return Flags.GetConfigurations(folderName)
+    end
+    return {}
+end
+
 function Monody:SetAutoSave(enabled, interval, folderName, fileName)
+    folderName = folderName or Monody._defaultConfigFolder
+    fileName = fileName or Monody._defaultConfigFile
     if Flags and Flags.SetAutoSave then
         return Flags.SetAutoSave(enabled, interval, folderName, fileName)
     end
@@ -288,6 +355,13 @@ function Monody:SetTheme(themeName, duration)
     end
 end
 
+function Monody:SetColor(color3, duration)
+    if Theme and Theme.SetAccent then
+        return Theme.SetAccent(color3, duration)
+    end
+end
+Monody.SetAccent = Monody.SetColor
+
 function Monody:GetIcon(iconName)
     if Icons and Icons.GetIcon then
         return Icons.GetIcon(iconName)
@@ -301,5 +375,13 @@ function Monody:Destroy()
     end
     Monody.ActiveWindows = {}
 end
+
+-- Global Aliases for Drop-in Rayfield Parity
+if getgenv then
+    pcall(function() getgenv().Rayfield = Monody end)
+    pcall(function() getgenv().Monody = Monody end)
+end
+pcall(function() _G.Rayfield = Monody end)
+pcall(function() _G.Monody = Monody end)
 
 return Monody

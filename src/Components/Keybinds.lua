@@ -187,6 +187,9 @@ local function parseKey(key)
     if typeof(key) == "EnumItem" then
         return key
     end
+    if not key or key == "None" or key == "" then
+        return Enum.KeyCode.Unknown
+    end
     if type(key) == "string" then
         if key == "MB1" or key == "MouseButton1" then
             return Enum.UserInputType.MouseButton1
@@ -201,7 +204,7 @@ local function parseKey(key)
         end)
         if ok and code then return code end
     end
-    return Enum.KeyCode.RightControl
+    return Enum.KeyCode.Unknown
 end
 
 -- Helper: Tween safe execution
@@ -468,16 +471,27 @@ function Keybinds.CreateKeybind(selfOrParent, maybeParentOrConfig, maybeConfig)
         end)
     end
 
+    -- Controller Object
+    local KeybindObject = {}
+    KeybindObject.CurrentKeybind = formatKeyName(curKey)
+    KeybindObject.Value = curKey
+
     -- Initial Flag Registration
     if flag then
         setFlag(flag, curKey)
+        if Flags and Flags.RegisterElement then
+            Flags:RegisterElement(flag, KeybindObject, curKey, "Keybind", function(val, suppress)
+                KeybindObject:Set(val, suppress)
+            end, function()
+                return KeybindObject:Get()
+            end)
+        end
     end
-
-    -- Controller Object
-    local KeybindObject = {}
 
     function KeybindObject:Set(keyCode, suppressCallback)
         curKey = parseKey(keyCode)
+        KeybindObject.CurrentKeybind = formatKeyName(curKey)
+        KeybindObject.Value = curKey
         updateDisplay()
         setFlag(flag, curKey)
         if not suppressCallback then

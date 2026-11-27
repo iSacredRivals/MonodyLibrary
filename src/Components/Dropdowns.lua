@@ -787,17 +787,24 @@ function Dropdowns.CreateDropdown(selfOrParent, maybeParentOrConfig, maybeConfig
         end
     end)
 
+    -- Return Dropdown Controller Object
+    local DropdownObject = {}
+
     -- Set initial Flag value
     if flag then
-        if multiple then
-            setFlag(flag, getSelectedArray())
-        else
-            setFlag(flag, selected[1])
+        local initialVal = multiple and getSelectedArray() or selected[1]
+        setFlag(flag, initialVal)
+        if Flags and Flags.RegisterElement then
+            Flags:RegisterElement(flag, DropdownObject, initialVal, "Dropdown", function(val, suppress)
+                DropdownObject:Set(val, suppress)
+            end, function()
+                return DropdownObject:Get()
+            end)
         end
     end
 
-    -- Return Dropdown Controller Object
-    local DropdownObject = {}
+    DropdownObject.CurrentOption = multiple and getSelectedArray() or selected[1]
+    DropdownObject.Value = DropdownObject.CurrentOption
 
     function DropdownObject:Set(option, suppressCallback)
         if multiple then
@@ -826,18 +833,13 @@ function Dropdowns.CreateDropdown(selfOrParent, maybeParentOrConfig, maybeConfig
         end
         updateBadgeDisplay()
 
-        if multiple then
-            local res = getSelectedArray()
-            setFlag(flag, res)
-            if not suppressCallback then
-                pcall(callback, res)
-            end
-        else
-            local res = selected[1]
-            setFlag(flag, res)
-            if not suppressCallback then
-                pcall(callback, res)
-            end
+        local currentVal = multiple and getSelectedArray() or selected[1]
+        DropdownObject.CurrentOption = currentVal
+        DropdownObject.Value = currentVal
+        setFlag(flag, currentVal)
+
+        if not suppressCallback and callback then
+            pcall(callback, currentVal)
         end
     end
 
@@ -885,11 +887,22 @@ function Dropdowns.CreateDropdown(selfOrParent, maybeParentOrConfig, maybeConfig
             floatingMenu.Size = UDim2.new(0, floatingMenu.Size.X.Offset, 0, newHeight)
         end
 
-        if multiple then
-            setFlag(flag, getSelectedArray())
-        else
-            setFlag(flag, selected[1])
-        end
+        local currentVal = multiple and getSelectedArray() or selected[1]
+        DropdownObject.CurrentOption = currentVal
+        DropdownObject.Value = currentVal
+        setFlag(flag, currentVal)
+    end
+
+    function DropdownObject:Get()
+        return self.CurrentOption
+    end
+
+    function DropdownObject:Open()
+        openDropdown()
+    end
+
+    function DropdownObject:Close()
+        closeDropdown()
     end
 
     function DropdownObject:Get()

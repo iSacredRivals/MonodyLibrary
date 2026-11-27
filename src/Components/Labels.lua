@@ -84,9 +84,18 @@ function Labels.CreateLabel(parentTarget, textOrConfig)
     local LabelInstance = {}
     LabelInstance.__index = LabelInstance
 
+    local layoutOrder = 1
+    if type(parentTarget) == "table" and parentTarget.GetNextLayoutOrder then
+        layoutOrder = parentTarget:GetNextLayoutOrder()
+    elseif parent then
+        layoutOrder = #parent:GetChildren() + 1
+    end
+
     -- Outer Container Frame
     local row = Instance.new("Frame")
     row.Name = "Monody_LabelRow"
+    row.LayoutOrder = layoutOrder
+    row.ClipsDescendants = true
     row.Size = UDim2.new(1, 0, 0, 32)
     row.AutomaticSize = Enum.AutomaticSize.Y
     row.BackgroundColor3 = getThemeColor("RowBg")
@@ -222,9 +231,18 @@ function Labels.CreateParagraph(parentTarget, config)
     local ParagraphInstance = {}
     ParagraphInstance.__index = ParagraphInstance
 
+    local layoutOrder = 1
+    if type(parentTarget) == "table" and parentTarget.GetNextLayoutOrder then
+        layoutOrder = parentTarget:GetNextLayoutOrder()
+    elseif parent then
+        layoutOrder = #parent:GetChildren() + 1
+    end
+
     -- Card Container Frame
     local card = Instance.new("Frame")
     card.Name = "Monody_ParagraphCard"
+    card.LayoutOrder = layoutOrder
+    card.ClipsDescendants = true
     card.Size = UDim2.new(1, 0, 0, 0)
     card.AutomaticSize = Enum.AutomaticSize.Y
     card.BackgroundColor3 = getThemeColor("CardBg")

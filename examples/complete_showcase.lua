@@ -355,7 +355,13 @@ ThemeTab:CreateDropdown({
     MultipleOptions = false,
     Flag = "Theme_SelectedWallpaper",
     Callback = function(WallpaperName)
-        print("[Theme] Wallpaper switched to:", WallpaperName)
+        Window:SetWallpaper(WallpaperName)
+        Monody:Notify({
+            Title = "Wallpaper Updated",
+            Content = "Backdrop switched to preset: " .. tostring(WallpaperName),
+            Duration = 2.5,
+            Icon = "Sparkles",
+        })
     end,
 })
 
@@ -394,8 +400,22 @@ ThemeTab:CreateButton({
         Monody:Prompt({
             Title = "Profile Synchronization",
             Content = "Overwrite current session profile with factory defaults?",
+            Icon = "Sliders",
+            AcceptText = "Proceed Overwrite",
+            DeclineText = "Abort",
             ConfirmText = "Proceed Overwrite",
             CancelText = "Abort",
+            OnAccept = function()
+                Monody:Notify({
+                    Title = "Action Executed",
+                    Content = "Profile reset confirmed by user.",
+                    Duration = 3,
+                    Icon = "Check",
+                })
+            end,
+            OnDecline = function()
+                print("[Showcase] Prompt cancelled by user.")
+            end,
             OnConfirm = function()
                 Monody:Notify({
                     Title = "Action Executed",
@@ -479,6 +499,45 @@ SettingsTab:CreateToggle({
     Callback = function(State)
         Monody:SetAutoSave(State, 10)
         print("[Config] Auto-save status toggled:", State)
+    end,
+})
+
+local AdvancedCard = SettingsTab:CreateCard("Advanced Card Container & Method Demo")
+
+local StatusLabel = AdvancedCard:CreateLabel("Component Status: Nominal")
+
+local DynamicDropdown = AdvancedCard:CreateDropdown({
+    Name = "Filter Priority",
+    Options = {"Low", "Medium", "High"},
+    CurrentOption = "Medium",
+    MultipleOptions = false,
+    Flag = "Demo_FilterPriority",
+    Callback = function(opt)
+        print("[Demo] Filter priority:", opt)
+    end,
+})
+
+AdvancedCard:CreateButton({
+    Name = "Invoke Component Methods",
+    Description = "Demonstrates Refresh, Clear, Get, Set, and color updates live",
+    Callback = function()
+        StatusLabel:Set("Component Status: Verified Active")
+        if StatusLabel.SetColor then
+            StatusLabel:SetColor(Color3.fromRGB(0, 255, 120))
+        end
+
+        DynamicDropdown:Refresh({"Latency", "Health", "Distance", "ThreatLevel"}, true)
+        print("[Demo] Dropdown current option:", DynamicDropdown:Get())
+
+        ProfileNameInput:Set("automated_session")
+        print("[Demo] Input current value:", ProfileNameInput:Get())
+
+        Monody:Notify({
+            Title = "Method Verification",
+            Content = "All component APIs responded successfully.",
+            Duration = 3,
+            Icon = "Check",
+        })
     end,
 })
 

@@ -295,7 +295,7 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
     local title = config.Title or "Notification"
     local content = config.Content or ""
     local duration = (type(config.Duration) == "number") and config.Duration or 3.5
-    local iconId = resolveIcon(config.Icon)
+    local iconId = resolveIcon(config.Icon or config.Image or config.ImageId)
     local actions = (type(config.Actions) == "table") and config.Actions or nil
     local positionOverride = config.Position or Notifications.HolderPosition
 
@@ -558,9 +558,20 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
 
     -- Populate Action Buttons
     if actions and actionsContainer then
-        for _, actionConfig in ipairs(actions) do
-            local actionName = actionConfig.Name or "Action"
-            local actionCallback = actionConfig.Callback
+        local normalizedActions = {}
+        if #actions > 0 then
+            normalizedActions = actions
+        else
+            for _, act in pairs(actions) do
+                if type(act) == "table" then
+                    table.insert(normalizedActions, act)
+                end
+            end
+        end
+
+        for _, actionConfig in ipairs(normalizedActions) do
+            local actionName = actionConfig.Name or actionConfig.Text or "Action"
+            local actionCallback = actionConfig.Callback or actionConfig.Function
             local btnWidth = math.max(64, #actionName * 7 + 18)
 
             local actionButton = Instance.new("TextButton")
@@ -760,10 +771,10 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
     local title = config.Title or "Confirmation"
     local content = config.Content or "Are you sure you want to proceed?"
     local iconId = resolveIcon(config.Icon or "help")
-    local acceptText = config.AcceptText or "Accept"
-    local declineText = config.DeclineText or "Decline"
-    local onAccept = config.OnAccept
-    local onDecline = config.OnDecline
+    local acceptText = config.AcceptText or config.ConfirmText or "Accept"
+    local declineText = config.DeclineText or config.CancelText or "Decline"
+    local onAccept = config.OnAccept or config.OnConfirm
+    local onDecline = config.OnDecline or config.OnCancel
 
     local gui = ensureScreenGui()
     local theme = getActiveTheme()

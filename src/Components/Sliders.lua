@@ -157,12 +157,21 @@ function Sliders:Create(parent, config, context)
 
     local currentVal = snapValue(tonumber(rawDefault) or minVal)
 
+    local layoutOrder = 1
+    if type(parent) == "table" and parent.GetNextLayoutOrder then
+        layoutOrder = parent:GetNextLayoutOrder()
+    elseif parentInstance then
+        layoutOrder = #parentInstance:GetChildren() + 1
+    end
+
     -- Container Frame (44px Darling X standard height)
     local container = Instance.new("Frame")
     container.Name = "Slider_" .. string.gsub(title, "[^%w_]+", "_")
+    container.LayoutOrder = layoutOrder
+    container.ClipsDescendants = true
     container.Size = UDim2.new(1, 0, 0, 44)
-    container.BackgroundColor3 = Color3.fromRGB(24, 20, 34)
-    container.BackgroundTransparency = 0.50
+    container.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    container.BackgroundTransparency = 0.92
     container.BorderSizePixel = 0
     container.ZIndex = 12
     if parentInstance then
@@ -230,11 +239,11 @@ function Sliders:Create(parent, config, context)
     vLbl.ZIndex = 14
     vLbl.Parent = vPill
 
-    -- Track (8px track height with dark background and rounded corners)
+    -- Track (8px track height with 7px horizontal inset to prevent knob protrusion)
     local track = Instance.new("TextButton")
     track.Name = "Track"
-    track.Size = UDim2.new(1, 0, 0, 8)
-    track.Position = UDim2.new(0, 0, 0, 26)
+    track.Size = UDim2.new(1, -14, 0, 8)
+    track.Position = UDim2.new(0, 7, 0, 26)
     track.BackgroundColor3 = Color3.fromRGB(30, 25, 42)
     track.AutoButtonColor = false
     track.Text = ""
@@ -287,8 +296,14 @@ function Sliders:Create(parent, config, context)
     knbStroke.Thickness = 1.2
     knbStroke.Parent = knob
 
-    -- Theme Binding
-    if Theme and Theme.Bind then
+    -- Theme Registration
+    if Theme and Theme.RegisterStroke then
+        Theme.RegisterStroke(cStroke, 0.88)
+        Theme.RegisterStroke(vpStroke, 0.85)
+        Theme.RegisterText(vLbl)
+        Theme.RegisterFill(fill, 0.15)
+        Theme.RegisterStroke(knbStroke, 0.80)
+    elseif Theme and Theme.Bind then
         Theme.Bind(container, { BackgroundColor3 = "RowBg" })
         Theme.Bind(cStroke, { Color = "Border" })
         Theme.Bind(titleLbl, { TextColor3 = "Text" })
@@ -329,7 +344,8 @@ function Sliders:Create(parent, config, context)
     local SliderObj = {
         Instance = container,
         Container = container,
-        Value = currentVal
+        Value = currentVal,
+        CurrentValue = currentVal
     }
 
     local isDragging = false
@@ -338,6 +354,7 @@ function Sliders:Create(parent, config, context)
     local function setVisuals(val, smooth)
         currentVal = clamp(val, minVal, maxVal)
         SliderObj.Value = currentVal
+        SliderObj.CurrentValue = currentVal
         local visualFrac = (maxVal > minVal) and ((currentVal - minVal) / (maxVal - minVal)) or 0
         visualFrac = clamp(visualFrac, 0, 1)
 
@@ -428,6 +445,18 @@ function Sliders:Create(parent, config, context)
 
     -- Initialize Flag
     if flag then
+        if Flags and Flags.RegisterElement then
+            Flags:RegisterElement(flag, SliderObj, currentVal, "Slider", function(val, suppress)
+                SliderObj:Set(val, suppress)
+            end, function()
+                return SliderObj:Get()
+            end)
+        elseif Flags and Flags.RegisterFlag then
+            Flags.RegisterFlag(flag, {
+                CurrentValue = currentVal,
+                Set = function(val, suppress) SliderObj:Set(val, suppress) end
+            })
+        end
         updateFlag(flag, currentVal, context)
     end
 

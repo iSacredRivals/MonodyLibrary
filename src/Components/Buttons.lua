@@ -74,6 +74,13 @@ end
 
 Button.SetTitle = Button.SetText
 
+function Button:Set(newText, newCallback)
+    self:SetText(newText)
+    if type(newCallback) == "function" then
+        self.Callback = newCallback
+    end
+end
+
 -- Updates the optional description text of the button
 function Button:SetDescription(newDesc)
     self.Description = newDesc
@@ -213,20 +220,26 @@ function Buttons.CreateButton(cardOrTab, config)
     local parentFrame = nil
 
     if type(cardOrTab) == "table" then
-        if cardOrTab.CreateCard and (cardOrTab.GetActiveCard or cardOrTab.CurrentCard ~= nil) then
-            -- It is a Tab object: delegate to active card
-            local activeCard = cardOrTab.GetActiveCard and cardOrTab:GetActiveCard() or cardOrTab.CurrentCard
-            if not activeCard then
-                activeCard = cardOrTab:CreateCard()
-            end
-            cardObj = activeCard
-            parentFrame = activeCard.Frame or activeCard.Instance
-        elseif cardOrTab.Frame or cardOrTab.Instance then
-            -- It is a Card object
+        if cardOrTab.Frame or cardOrTab.Instance then
+            -- Card object
             cardObj = cardOrTab
             parentFrame = cardOrTab.Frame or cardOrTab.Instance
+        elseif cardOrTab.CreateCard or cardOrTab.GetActiveCard or cardOrTab.CurrentCard ~= nil or cardOrTab.Page or cardOrTab.Container then
+            -- Tab object
+            local activeCard = cardOrTab.GetActiveCard and cardOrTab:GetActiveCard() or cardOrTab.CurrentCard
+            if not activeCard and cardOrTab.CreateCard then
+                activeCard = cardOrTab:CreateCard()
+            end
+            if activeCard then
+                cardObj = activeCard
+                parentFrame = activeCard.Frame or activeCard.Instance
+            else
+                parentFrame = cardOrTab.Page or cardOrTab.Container or cardOrTab.ContentFrame or cardOrTab.Frame
+            end
+        elseif cardOrTab.ClassName or typeof(cardOrTab) == "Instance" then
+            parentFrame = cardOrTab
         end
-    elseif typeof(cardOrTab) == "Instance" then
+    elseif typeof(cardOrTab) == "Instance" or type(cardOrTab) == "userdata" then
         parentFrame = cardOrTab
     end
 
