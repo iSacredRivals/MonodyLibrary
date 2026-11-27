@@ -60,7 +60,7 @@ end
 local function getAccentColor()
     if Theme and Theme.GetAccent then return Theme.GetAccent() end
     if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
-    return Color3.fromRGB(255, 42, 85)
+    return Color3.fromRGB(255, 255, 255)
 end
 
 local function resolveIcon(iconNameOrId)
@@ -134,7 +134,8 @@ local function UpdatePageCanvas(page)
 
     local layoutH = (pList and pList.AbsoluteContentSize.Y > 0) and pList.AbsoluteContentSize.Y or 0
     local totalHeight = math.max(computedTotal, layoutH)
-    page.CanvasSize = UDim2.new(0, 0, 0, math.max(totalHeight + 20, 200))
+    local frameH = page.AbsoluteSize.Y > 0 and page.AbsoluteSize.Y or 248
+    page.CanvasSize = UDim2.new(0, 0, 0, math.max(totalHeight + 40, frameH))
 end
 
 -- -----------------------------------------------------------------------------
@@ -403,12 +404,14 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     pageScroll.Position = UDim2.new(0, 0, 0, 0)
     pageScroll.BackgroundTransparency = 1
     pageScroll.BorderSizePixel = 0
-    pageScroll.ScrollBarThickness = (name == "Home" and 3 or 4)
+    pageScroll.ScrollBarThickness = 5
     pageScroll.ScrollBarImageColor3 = accent
-    pageScroll.ScrollBarImageTransparency = 0.30
+    pageScroll.ScrollBarImageTransparency = 0.20
     pageScroll.VerticalScrollBarInset = Enum.ScrollBarInset.None
     pageScroll.ScrollingDirection = Enum.ScrollingDirection.Y
     pageScroll.ElasticBehavior = Enum.ElasticBehavior.Always
+    pageScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    pageScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
     pageScroll.ClipsDescendants = true
     pageScroll.Visible = false
     pageScroll.ZIndex = 10
@@ -421,8 +424,8 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     pageList.Parent = pageScroll
 
     local pagePad = Instance.new("UIPadding")
-    pagePad.PaddingTop = UDim.new(0, 2)
-    pagePad.PaddingBottom = UDim.new(0, 8)
+    pagePad.PaddingTop = UDim.new(0, 4)
+    pagePad.PaddingBottom = UDim.new(0, 16)
     pagePad.PaddingLeft = UDim.new(0, 2)
     pagePad.PaddingRight = UDim.new(0, 6)
     pagePad.Parent = pageScroll

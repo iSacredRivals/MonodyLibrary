@@ -2550,15 +2550,15 @@ local DefaultTheme = {
     -- Layout Sections
     SidebarBg = Color3.fromRGB(10, 8, 15),
     HeaderBg = Color3.fromRGB(15, 12, 22),
-    ScrollBar = Color3.fromRGB(255, 55, 75),
+    ScrollBar = Color3.fromRGB(255, 255, 255),
 
     -- Form Controls
-    ToggleOn = Color3.fromRGB(255, 55, 75),
+    ToggleOn = Color3.fromRGB(255, 255, 255),
     ToggleOff = Color3.fromRGB(35, 30, 48),
     SliderTrack = Color3.fromRGB(30, 25, 42),
-    SliderFill = Color3.fromRGB(255, 55, 75),
-    BadgeBg = Color3.fromRGB(32, 26, 46),
-    BadgeText = Color3.fromRGB(255, 110, 130)
+    SliderFill = Color3.fromRGB(255, 255, 255),
+    BadgeBg = Color3.fromRGB(40, 40, 48),
+    BadgeText = Color3.fromRGB(255, 255, 255)
 }
 
 -- -----------------------------------------------------------------------------
@@ -2911,6 +2911,15 @@ Theme.Wallpapers = {
 -- Current Theme State (White Default)
 Theme.CurrentThemeName = "White"
 Theme.CurrentTheme = DefaultTheme
+Theme.CurrentAccent = Color3.fromRGB(255, 255, 255)
+
+function Theme.GetAccent()
+    if Theme.CurrentTheme and Theme.CurrentTheme.Accent then
+        return Theme.CurrentTheme.Accent
+    end
+    return Theme.CurrentAccent or Color3.fromRGB(255, 255, 255)
+end
+Theme.GetColor = Theme.GetAccent
 
 -- Registered Bound Instances and Listeners
 local boundObjects = {}
@@ -3251,12 +3260,14 @@ end
 -- Set custom color on the fly
 function Theme.SetAccent(color, duration)
     if typeof(color) ~= "Color3" then return false end
+    Theme.CurrentAccent = color
     Theme.CurrentTheme.Accent = color
     Theme.CurrentTheme.AccentGlow = color
     Theme.CurrentTheme.BorderGlow = color
     Theme.CurrentTheme.ToggleOn = color
     Theme.CurrentTheme.SliderFill = color
     Theme.CurrentTheme.ActiveCapsule = color
+    Theme.CurrentTheme.ScrollBar = color
 
     local dur = (type(duration) == "number") and duration or 0.25
     local tweenService = Services.TweenService
@@ -4344,18 +4355,18 @@ end
 -- THEME TOKENS: MONODY LIQUID GLASS (CRIMSON EDITION)
 -- ================================================================================
 local THEME = {
-    Accent = Color3.fromRGB(255, 55, 75),            -- Crimson Neon
-    AccentHover = Color3.fromRGB(255, 80, 100),       -- Bright Crimson Hover
-    AccentActive = Color3.fromRGB(210, 35, 55),       -- Active Button
-    AccentFlash = Color3.fromRGB(255, 125, 145),      -- Click Flash
-    AccentDark = Color3.fromRGB(180, 25, 45),         -- Deep Crimson
+    Accent = Color3.fromRGB(255, 255, 255),            -- Pure White
+    AccentHover = Color3.fromRGB(230, 230, 230),       -- Bright White Hover
+    AccentActive = Color3.fromRGB(200, 200, 200),       -- Active Button
+    AccentFlash = Color3.fromRGB(255, 255, 255),      -- Click Flash
+    AccentDark = Color3.fromRGB(180, 180, 180),         -- Soft White
     ModalBg = Color3.fromRGB(14, 11, 20),             -- Deep Obsidian
     DimmerBg = Color3.fromRGB(5, 4, 8),               -- Dimmer Backdrop
     CardBg = Color3.fromRGB(22, 18, 30),              -- Glass Element Background
     InputBg = Color3.fromRGB(20, 16, 28),             -- Input Field Box
     InputBorder = Color3.fromRGB(50, 42, 65),         -- Normal Input Border
-    InputBorderFocus = Color3.fromRGB(255, 55, 75),    -- Focused Crimson Border
-    BorderNeon = Color3.fromRGB(255, 55, 75),         -- Neon Border
+    InputBorderFocus = Color3.fromRGB(255, 255, 255),    -- Focused White Border
+    BorderNeon = Color3.fromRGB(255, 255, 255),         -- White Border
     BorderSoft = Color3.fromRGB(48, 42, 64),          -- Subtle Button Border
     TextWhite = Color3.fromRGB(255, 255, 255),        -- Header Text
     TextMuted = Color3.fromRGB(150, 145, 170),        -- Note / Label Text
@@ -5434,16 +5445,16 @@ end
 -- Default Theme & Icon Fallbacks (Monody Crimson / Darling X Liquid Glass)
 -- -----------------------------------------------------------------------------
 local DEFAULT_THEME = {
-    Accent = Color3.fromRGB(255, 55, 75),
-    AccentGlow = Color3.fromRGB(255, 110, 130),
-    AccentDark = Color3.fromRGB(180, 25, 45),
+    Accent = Color3.fromRGB(255, 255, 255),
+    AccentGlow = Color3.fromRGB(255, 255, 255),
+    AccentDark = Color3.fromRGB(200, 200, 200),
     Background = Color3.fromRGB(12, 10, 18),
     CardBg = Color3.fromRGB(18, 14, 26),
     CardTransparency = 0.85,
     RowBg = Color3.fromRGB(24, 20, 34),
     RowHover = Color3.fromRGB(36, 30, 50),
     Border = Color3.fromRGB(45, 40, 60),
-    BorderGlow = Color3.fromRGB(255, 55, 75),
+    BorderGlow = Color3.fromRGB(255, 255, 255),
     BorderTransparency = 0.30,
     Text = Color3.fromRGB(255, 255, 255),
     TextMuted = Color3.fromRGB(160, 155, 175),
@@ -5663,7 +5674,7 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
     local cardStroke = Instance.new("UIStroke")
     cardStroke.Name = "CardStroke"
     cardStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    cardStroke.Color = theme.Accent or Color3.fromRGB(255, 55, 75)
+    cardStroke.Color = theme.Accent or Color3.fromRGB(255, 255, 255)
     cardStroke.Thickness = 1.0
     cardStroke.Transparency = 1
     cardStroke.Parent = card
@@ -5698,7 +5709,7 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
     iconLabel.BackgroundTransparency = 1
     iconLabel.BorderSizePixel = 0
     iconLabel.Image = iconId
-    iconLabel.ImageColor3 = theme.Accent or Color3.fromRGB(255, 55, 75)
+    iconLabel.ImageColor3 = theme.Accent or Color3.fromRGB(255, 255, 255)
     iconLabel.ImageTransparency = 1
     iconLabel.ZIndex = 1003
     iconLabel.Parent = headerFrame
@@ -5787,7 +5798,7 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
     local progressFill = Instance.new("Frame")
     progressFill.Name = "ProgressFill"
     progressFill.Size = UDim2.new(1, 0, 1, 0)
-    progressFill.BackgroundColor3 = theme.Accent or Color3.fromRGB(255, 55, 75)
+    progressFill.BackgroundColor3 = theme.Accent or Color3.fromRGB(255, 255, 255)
     progressFill.BackgroundTransparency = 1
     progressFill.BorderSizePixel = 0
     progressFill.ZIndex = 1005
@@ -5936,7 +5947,7 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
 
             local btnStroke = Instance.new("UIStroke")
             btnStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-            btnStroke.Color = theme.Accent or Color3.fromRGB(255, 55, 75)
+            btnStroke.Color = theme.Accent or Color3.fromRGB(255, 255, 255)
             btnStroke.Thickness = 0.8
             btnStroke.Transparency = 1
             btnStroke.Parent = actionButton
@@ -5980,7 +5991,7 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
                     pcall(function()
                         local activeTh = getActiveTheme()
                         local flash = tweenService:Create(actionButton, TweenInfo.new(0.08), {
-                            BackgroundColor3 = activeTh.Accent or Color3.fromRGB(255, 55, 75),
+                            BackgroundColor3 = activeTh.Accent or Color3.fromRGB(255, 255, 255),
                             BackgroundTransparency = 0.15
                         })
                         flash:Play()
@@ -6156,7 +6167,7 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
     local dialogStroke = Instance.new("UIStroke")
     dialogStroke.Name = "DialogStroke"
     dialogStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    dialogStroke.Color = theme.Accent or Color3.fromRGB(255, 55, 75)
+    dialogStroke.Color = theme.Accent or Color3.fromRGB(255, 255, 255)
     dialogStroke.Thickness = 1.2
     dialogStroke.Transparency = 1
     dialogStroke.Parent = dialog
@@ -6188,7 +6199,7 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
     iconBadge.Name = "IconBadge"
     iconBadge.Size = UDim2.new(0, 28, 0, 28)
     iconBadge.Position = UDim2.new(0, 0, 0, 0)
-    iconBadge.BackgroundColor3 = theme.Accent or Color3.fromRGB(255, 55, 75)
+    iconBadge.BackgroundColor3 = theme.Accent or Color3.fromRGB(255, 255, 255)
     iconBadge.BackgroundTransparency = 1
     iconBadge.BorderSizePixel = 0
     iconBadge.ZIndex = 2003
@@ -6200,7 +6211,7 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
 
     local badgeStroke = Instance.new("UIStroke")
     badgeStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    badgeStroke.Color = theme.Accent or Color3.fromRGB(255, 55, 75)
+    badgeStroke.Color = theme.Accent or Color3.fromRGB(255, 255, 255)
     badgeStroke.Thickness = 1.0
     badgeStroke.Transparency = 1
     badgeStroke.Parent = iconBadge
@@ -6213,7 +6224,7 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
     iconLabel.BackgroundTransparency = 1
     iconLabel.BorderSizePixel = 0
     iconLabel.Image = iconId
-    iconLabel.ImageColor3 = theme.Accent or Color3.fromRGB(255, 55, 75)
+    iconLabel.ImageColor3 = theme.Accent or Color3.fromRGB(255, 255, 255)
     iconLabel.ImageTransparency = 1
     iconLabel.ZIndex = 2004
     iconLabel.Parent = iconBadge
@@ -6300,7 +6311,7 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
     acceptBtn.Name = "AcceptButton"
     local acceptWidth = math.max(88, #acceptText * 8 + 20)
     acceptBtn.Size = UDim2.new(0, acceptWidth, 1, 0)
-    acceptBtn.BackgroundColor3 = theme.Accent or Color3.fromRGB(255, 55, 75)
+    acceptBtn.BackgroundColor3 = theme.Accent or Color3.fromRGB(255, 255, 255)
     acceptBtn.BackgroundTransparency = 1
     acceptBtn.BorderSizePixel = 0
     acceptBtn.Font = Enum.Font.GothamBold
@@ -6407,7 +6418,7 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
                     TextColor3 = activeTh.Text or Color3.fromRGB(255, 255, 255)
                 }):Play()
                 tweenService:Create(declineStroke, TweenInfo.new(0.15), {
-                    Color = activeTh.Accent or Color3.fromRGB(255, 55, 75),
+                    Color = activeTh.Accent or Color3.fromRGB(255, 255, 255),
                     Transparency = 0.40
                 }):Play()
             end)
@@ -6596,12 +6607,12 @@ if Theme and Theme.AddListener then
                     }):Play()
                     if data.Stroke then
                         tweenService:Create(data.Stroke, tweenInfo, {
-                            Color = newTheme.Accent or Color3.fromRGB(255, 55, 75)
+                            Color = newTheme.Accent or Color3.fromRGB(255, 255, 255)
                         }):Play()
                     end
                     if data.Icon then
                         tweenService:Create(data.Icon, tweenInfo, {
-                            ImageColor3 = newTheme.Accent or Color3.fromRGB(255, 55, 75)
+                            ImageColor3 = newTheme.Accent or Color3.fromRGB(255, 255, 255)
                         }):Play()
                     end
                     if data.Title then
@@ -6611,7 +6622,7 @@ if Theme and Theme.AddListener then
                     end
                     if data.Progress then
                         tweenService:Create(data.Progress, tweenInfo, {
-                            BackgroundColor3 = newTheme.Accent or Color3.fromRGB(255, 55, 75)
+                            BackgroundColor3 = newTheme.Accent or Color3.fromRGB(255, 255, 255)
                         }):Play()
                     end
                 end)
@@ -6628,7 +6639,7 @@ if Theme and Theme.AddListener then
                     }):Play()
                     if data.Stroke then
                         tweenService:Create(data.Stroke, tweenInfo, {
-                            Color = newTheme.Accent or Color3.fromRGB(255, 55, 75)
+                            Color = newTheme.Accent or Color3.fromRGB(255, 255, 255)
                         }):Play()
                     end
                 end)
@@ -6669,7 +6680,7 @@ local FallbackTheme = {
     RowTransparency = 0.50,
     Border = Color3.fromRGB(45, 40, 60),
     BorderTransparency = 0.40,
-    Accent = Color3.fromRGB(255, 55, 75),
+    Accent = Color3.fromRGB(255, 255, 255),
     Text = Color3.fromRGB(255, 255, 255),
     TextMuted = Color3.fromRGB(160, 155, 175),
 }
@@ -7134,7 +7145,7 @@ end
 local function getAccentColor()
     if Theme and Theme.GetAccent then return Theme.GetAccent() end
     if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
-    return Color3.fromRGB(255, 42, 85)
+    return Color3.fromRGB(255, 255, 255)
 end
 
 local loadedComponents = {}
@@ -7211,7 +7222,9 @@ function Cards.UpdateCardGeometry(card)
         end
 
         local pLayoutH = (pList and pList.AbsoluteContentSize.Y > 0) and pList.AbsoluteContentSize.Y or 0
-        parentPage.CanvasSize = UDim2.new(0, 0, 0, math.max(math.max(pageTotal, pLayoutH) + 20, 200))
+        local totalContentH = math.max(pageTotal, pLayoutH)
+        local frameH = parentPage.AbsoluteSize.Y > 0 and parentPage.AbsoluteSize.Y or 248
+        parentPage.CanvasSize = UDim2.new(0, 0, 0, math.max(totalContentH + 40, frameH))
     end
 end
 
@@ -7591,7 +7604,7 @@ function Button:SetInteractable(state)
     local targetBgTrans = self.Interactable and 0.45 or 0.70
     local targetStrokeTrans = self.Interactable and 0.50 or 0.80
     local targetTitleColor = self.Interactable and getThemeColor("Text", Color3.fromRGB(255, 255, 255)) or getThemeColor("TextDark", Color3.fromRGB(100, 95, 115))
-    local targetStrokeColor = self.Interactable and getThemeColor("Accent", Color3.fromRGB(255, 55, 75)) or getThemeColor("Border", Color3.fromRGB(45, 40, 60))
+    local targetStrokeColor = self.Interactable and getThemeColor("Accent", Color3.fromRGB(255, 255, 255)) or getThemeColor("Border", Color3.fromRGB(45, 40, 60))
 
     if TweenService then
         TweenService:Create(self.Frame, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
@@ -7730,7 +7743,7 @@ function Buttons.CreateButton(cardOrTab, config)
     -- 3. Neon Border Stroke
     local stroke = Instance.new("UIStroke")
     stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    stroke.Color = interactable and getThemeColor("Accent", Color3.fromRGB(255, 55, 75)) or getThemeColor("Border", Color3.fromRGB(45, 40, 60))
+    stroke.Color = interactable and getThemeColor("Accent", Color3.fromRGB(255, 255, 255)) or getThemeColor("Border", Color3.fromRGB(45, 40, 60))
     stroke.Thickness = 0.8
     stroke.Transparency = interactable and 0.50 or 0.80
     stroke.Parent = btnFrame
@@ -7843,7 +7856,7 @@ function Buttons.CreateButton(cardOrTab, config)
         if not btnObject.Interactable then return end
         isHovered = false
         if not isFlashing and TweenService then
-            local accentColor = getThemeColor("Accent", Color3.fromRGB(255, 55, 75))
+            local accentColor = getThemeColor("Accent", Color3.fromRGB(255, 255, 255))
             TweenService:Create(btnFrame, TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                 BackgroundTransparency = 0.45
             }):Play()
@@ -7884,7 +7897,7 @@ function Buttons.CreateButton(cardOrTab, config)
                     local targetBg = isHovered and 0.28 or 0.45
                     local targetTrans = isHovered and 0.20 or 0.50
                     local targetThick = isHovered and 1.0 or 0.8
-                    local targetColor = isHovered and glowColor or getThemeColor("Accent", Color3.fromRGB(255, 55, 75))
+                    local targetColor = isHovered and glowColor or getThemeColor("Accent", Color3.fromRGB(255, 255, 255))
 
                     TweenService:Create(btnFrame, TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                         BackgroundTransparency = targetBg
@@ -7975,7 +7988,7 @@ end)
 local function getAccentColor()
     if Theme and Theme.GetAccent then return Theme.GetAccent() end
     if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
-    return Color3.fromRGB(255, 42, 85)
+    return Color3.fromRGB(255, 255, 255)
 end
 
 function Toggles.CreateToggle(selfOrParent, maybeParentOrConfig, maybeConfig)
@@ -8273,8 +8286,11 @@ local clamp = clamp or function(val, minV, maxV)
 end
 
 
-local Sliders = {}
-Sliders.__index = Sliders
+local function getAccentColor()
+    if Theme and Theme.GetAccent then return Theme.GetAccent() end
+    if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
+    return Color3.fromRGB(255, 255, 255)
+end
 
 -- Safe Parent Resolution Helper
 local function resolveParent(parent)
@@ -8332,6 +8348,9 @@ local function getDecimals(step)
     end
     return 0
 end
+
+local Sliders = {}
+Sliders.__index = Sliders
 
 function Sliders:Create(parent, config, context)
     config = config or {}
@@ -8439,12 +8458,14 @@ function Sliders:Create(parent, config, context)
     vPill.ZIndex = 13
     vPill.Parent = container
 
+    local accent = getAccentColor()
+
     local vpCorner = Instance.new("UICorner")
     vpCorner.CornerRadius = UDim.new(0, 6)
     vpCorner.Parent = vPill
 
     local vpStroke = Instance.new("UIStroke")
-    vpStroke.Color = Color3.fromRGB(255, 55, 75)
+    vpStroke.Color = accent
     vpStroke.Thickness = 0.8
     vpStroke.Parent = vPill
 
@@ -8453,7 +8474,7 @@ function Sliders:Create(parent, config, context)
     vLbl.Size = UDim2.new(1, 0, 1, 0)
     vLbl.BackgroundTransparency = 1
     vLbl.Font = Enum.Font.GothamBold
-    vLbl.TextColor3 = Color3.fromRGB(255, 55, 75)
+    vLbl.TextColor3 = accent
     vLbl.TextSize = 8.5
     vLbl.TextXAlignment = Enum.TextXAlignment.Center
     vLbl.ZIndex = 14
@@ -8486,7 +8507,7 @@ function Sliders:Create(parent, config, context)
     local fill = Instance.new("Frame")
     fill.Name = "Fill"
     fill.Size = UDim2.new(initialFrac, 0, 1, 0)
-    fill.BackgroundColor3 = Color3.fromRGB(255, 55, 75)
+    fill.BackgroundColor3 = accent
     fill.BorderSizePixel = 0
     fill.Active = false
     fill.ZIndex = 13
@@ -8512,7 +8533,7 @@ function Sliders:Create(parent, config, context)
     knbCorner.Parent = knob
 
     local knbStroke = Instance.new("UIStroke")
-    knbStroke.Color = Color3.fromRGB(255, 55, 75)
+    knbStroke.Color = accent
     knbStroke.Thickness = 1.2
     knbStroke.Parent = knob
 
@@ -8649,7 +8670,7 @@ function Sliders:Create(parent, config, context)
     -- Hover animations on container
     local hoverEnterConn = container.MouseEnter:Connect(function()
         if TweenService then
-            local glowColor = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 55, 75)
+            local glowColor = getAccentColor()
             TweenService:Create(cStroke, TweenInfo.new(0.15), { Color = glowColor }):Play()
         end
     end)
@@ -8799,21 +8820,21 @@ else
         Theme = coreTheme
     else
         local DefaultTheme = {
-            Accent = Color3.fromRGB(255, 55, 75),
-            AccentDark = Color3.fromRGB(180, 25, 45),
-            AccentGlow = Color3.fromRGB(255, 110, 130),
+            Accent = Color3.fromRGB(255, 255, 255),
+            AccentDark = Color3.fromRGB(200, 200, 200),
+            AccentGlow = Color3.fromRGB(255, 255, 255),
             Background = Color3.fromRGB(12, 10, 18),
             RowBg = Color3.fromRGB(24, 20, 34),
             RowHover = Color3.fromRGB(36, 30, 50),
             RowTransparency = 0.50,
             Border = Color3.fromRGB(45, 40, 60),
-            BorderGlow = Color3.fromRGB(255, 55, 75),
+            BorderGlow = Color3.fromRGB(255, 255, 255),
             Text = Color3.fromRGB(255, 255, 255),
             TextMuted = Color3.fromRGB(160, 155, 175),
             TextDark = Color3.fromRGB(100, 95, 115),
             BadgeBg = Color3.fromRGB(32, 26, 46),
-            BadgeText = Color3.fromRGB(255, 110, 130),
-            ScrollBar = Color3.fromRGB(255, 55, 75)
+            BadgeText = Color3.fromRGB(255, 255, 255),
+            ScrollBar = Color3.fromRGB(255, 255, 255)
         }
         Theme = {
             CurrentTheme = DefaultTheme,
@@ -9759,20 +9780,20 @@ else
         Theme = coreTheme
     else
         local DefaultTheme = {
-            Accent = Color3.fromRGB(255, 55, 75),
-            AccentDark = Color3.fromRGB(180, 25, 45),
-            AccentGlow = Color3.fromRGB(255, 110, 130),
+            Accent = Color3.fromRGB(255, 255, 255),
+            AccentDark = Color3.fromRGB(200, 200, 200),
+            AccentGlow = Color3.fromRGB(255, 255, 255),
             Background = Color3.fromRGB(12, 10, 18),
             RowBg = Color3.fromRGB(24, 20, 34),
             RowHover = Color3.fromRGB(36, 30, 50),
             RowTransparency = 0.50,
             Border = Color3.fromRGB(45, 40, 60),
-            BorderGlow = Color3.fromRGB(255, 55, 75),
+            BorderGlow = Color3.fromRGB(255, 255, 255),
             Text = Color3.fromRGB(255, 255, 255),
             TextMuted = Color3.fromRGB(160, 155, 175),
             TextDark = Color3.fromRGB(100, 95, 115),
             BadgeBg = Color3.fromRGB(32, 26, 46),
-            BadgeText = Color3.fromRGB(255, 110, 130)
+            BadgeText = Color3.fromRGB(255, 255, 255)
         }
         Theme = {
             CurrentTheme = DefaultTheme,
@@ -10213,20 +10234,20 @@ else
         Theme = coreTheme
     else
         local DefaultTheme = {
-            Accent = Color3.fromRGB(255, 55, 75),
-            AccentDark = Color3.fromRGB(180, 25, 45),
-            AccentGlow = Color3.fromRGB(255, 110, 130),
+            Accent = Color3.fromRGB(255, 255, 255),
+            AccentDark = Color3.fromRGB(200, 200, 200),
+            AccentGlow = Color3.fromRGB(255, 255, 255),
             Background = Color3.fromRGB(12, 10, 18),
             RowBg = Color3.fromRGB(24, 20, 34),
             RowHover = Color3.fromRGB(36, 30, 50),
             RowTransparency = 0.50,
             Border = Color3.fromRGB(45, 40, 60),
-            BorderGlow = Color3.fromRGB(255, 55, 75),
+            BorderGlow = Color3.fromRGB(255, 255, 255),
             Text = Color3.fromRGB(255, 255, 255),
             TextMuted = Color3.fromRGB(160, 155, 175),
             TextDark = Color3.fromRGB(100, 95, 115),
             BadgeBg = Color3.fromRGB(32, 26, 46),
-            BadgeText = Color3.fromRGB(255, 110, 130)
+            BadgeText = Color3.fromRGB(255, 255, 255)
         }
         Theme = {
             CurrentTheme = DefaultTheme,
@@ -10914,8 +10935,8 @@ function Colorpickers:Create(parent, config, context)
     end
 
     local title = tostring(config.Name or config.Title or "Color Picker")
-    local rawDefault = config.Color or config.Default or config.CurrentValue or Color3.fromRGB(255, 55, 75)
-    local currentColor = typeof(rawDefault) == "Color3" and rawDefault or Color3.fromRGB(255, 55, 75)
+    local rawDefault = config.Color or config.Default or config.CurrentValue or Color3.fromRGB(255, 255, 255)
+    local currentColor = typeof(rawDefault) == "Color3" and rawDefault or Color3.fromRGB(255, 255, 255)
     local curH, curS, curV = Color3.toHSV(currentColor)
 
     local flag = config.Flag
@@ -11562,7 +11583,7 @@ function Colorpickers:Create(parent, config, context)
         task.delay(1.2, function()
             if copyBtn and copyBtn.Parent then
                 copyBtn.Text = "Copy"
-                local accent = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 55, 75)
+                local accent = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 255, 255)
                 copyBtn.TextColor3 = accent
             end
         end)
@@ -11582,7 +11603,7 @@ function Colorpickers:Create(parent, config, context)
         end
 
         chevron.Text = isExpanded and "v" or ">"
-        local accent = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 55, 75)
+        local accent = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 255, 255)
         local muted = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.TextMuted) or Color3.fromRGB(160, 155, 175)
         chevron.TextColor3 = isExpanded and accent or muted
 
@@ -11601,7 +11622,7 @@ function Colorpickers:Create(parent, config, context)
     -- 7. Container Hover Lighting
     local hoverEnterConn = container.MouseEnter:Connect(function()
         if TweenService then
-            local glowColor = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 55, 75)
+            local glowColor = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 255, 255)
             TweenService:Create(cStroke, TweenInfo.new(0.15), { Color = glowColor, Transparency = 0.40 }):Play()
         end
     end)
@@ -11621,7 +11642,7 @@ function Colorpickers:Create(parent, config, context)
             if not isExpanded then
                 chevron.TextColor3 = newTheme.TextMuted or Color3.fromRGB(160, 155, 175)
             else
-                chevron.TextColor3 = newTheme.Accent or Color3.fromRGB(255, 55, 75)
+                chevron.TextColor3 = newTheme.Accent or Color3.fromRGB(255, 255, 255)
             end
         end)
     end
@@ -11790,7 +11811,7 @@ end
 local function getAccentColor()
     if Theme and Theme.GetAccent then return Theme.GetAccent() end
     if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
-    return Color3.fromRGB(255, 42, 85)
+    return Color3.fromRGB(255, 255, 255)
 end
 
 local function resolveIcon(iconNameOrId)
@@ -11864,7 +11885,8 @@ local function UpdatePageCanvas(page)
 
     local layoutH = (pList and pList.AbsoluteContentSize.Y > 0) and pList.AbsoluteContentSize.Y or 0
     local totalHeight = math.max(computedTotal, layoutH)
-    page.CanvasSize = UDim2.new(0, 0, 0, math.max(totalHeight + 20, 200))
+    local frameH = page.AbsoluteSize.Y > 0 and page.AbsoluteSize.Y or 248
+    page.CanvasSize = UDim2.new(0, 0, 0, math.max(totalHeight + 40, frameH))
 end
 
 -- -----------------------------------------------------------------------------
@@ -12133,12 +12155,14 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     pageScroll.Position = UDim2.new(0, 0, 0, 0)
     pageScroll.BackgroundTransparency = 1
     pageScroll.BorderSizePixel = 0
-    pageScroll.ScrollBarThickness = (name == "Home" and 3 or 4)
+    pageScroll.ScrollBarThickness = 5
     pageScroll.ScrollBarImageColor3 = accent
-    pageScroll.ScrollBarImageTransparency = 0.30
+    pageScroll.ScrollBarImageTransparency = 0.20
     pageScroll.VerticalScrollBarInset = Enum.ScrollBarInset.None
     pageScroll.ScrollingDirection = Enum.ScrollingDirection.Y
     pageScroll.ElasticBehavior = Enum.ElasticBehavior.Always
+    pageScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    pageScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
     pageScroll.ClipsDescendants = true
     pageScroll.Visible = false
     pageScroll.ZIndex = 10
@@ -12151,8 +12175,8 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     pageList.Parent = pageScroll
 
     local pagePad = Instance.new("UIPadding")
-    pagePad.PaddingTop = UDim.new(0, 2)
-    pagePad.PaddingBottom = UDim.new(0, 8)
+    pagePad.PaddingTop = UDim.new(0, 4)
+    pagePad.PaddingBottom = UDim.new(0, 16)
     pagePad.PaddingLeft = UDim.new(0, 2)
     pagePad.PaddingRight = UDim.new(0, 6)
     pagePad.Parent = pageScroll
@@ -12416,7 +12440,7 @@ end
 local function getAccentColor()
     if Theme and Theme.GetAccent then return Theme.GetAccent() end
     if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
-    return Color3.fromRGB(255, 42, 85)
+    return Color3.fromRGB(255, 255, 255)
 end
 
 function Window:New(config)
@@ -13079,7 +13103,7 @@ __MODULES__["init"] = function()
     ================================================================================
     Author: Darling & SacredRivals
     Repository: https://github.com/iSacredRivals/MonodyLibrary
-    Design: Liquid Glass, Crimson/Scarlet Neon Glow, Responsive Mobile UIScale,
+    Design: Liquid Glass, Pure White Neon Glow, Responsive Mobile UIScale,
             Lucide Vector Iconography, Real-time Flag & Configuration Persistence.
     Rayfield Gen2 Parity: Complete drop-in compatibility and global aliases.
     Strictly Zero Emojis - 100% English.

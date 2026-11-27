@@ -87,15 +87,15 @@ local DefaultTheme = {
     -- Layout Sections
     SidebarBg = Color3.fromRGB(10, 8, 15),
     HeaderBg = Color3.fromRGB(15, 12, 22),
-    ScrollBar = Color3.fromRGB(255, 55, 75),
+    ScrollBar = Color3.fromRGB(255, 255, 255),
 
     -- Form Controls
-    ToggleOn = Color3.fromRGB(255, 55, 75),
+    ToggleOn = Color3.fromRGB(255, 255, 255),
     ToggleOff = Color3.fromRGB(35, 30, 48),
     SliderTrack = Color3.fromRGB(30, 25, 42),
-    SliderFill = Color3.fromRGB(255, 55, 75),
-    BadgeBg = Color3.fromRGB(32, 26, 46),
-    BadgeText = Color3.fromRGB(255, 110, 130)
+    SliderFill = Color3.fromRGB(255, 255, 255),
+    BadgeBg = Color3.fromRGB(40, 40, 48),
+    BadgeText = Color3.fromRGB(255, 255, 255)
 }
 
 -- -----------------------------------------------------------------------------
@@ -448,6 +448,15 @@ Theme.Wallpapers = {
 -- Current Theme State (White Default)
 Theme.CurrentThemeName = "White"
 Theme.CurrentTheme = DefaultTheme
+Theme.CurrentAccent = Color3.fromRGB(255, 255, 255)
+
+function Theme.GetAccent()
+    if Theme.CurrentTheme and Theme.CurrentTheme.Accent then
+        return Theme.CurrentTheme.Accent
+    end
+    return Theme.CurrentAccent or Color3.fromRGB(255, 255, 255)
+end
+Theme.GetColor = Theme.GetAccent
 
 -- Registered Bound Instances and Listeners
 local boundObjects = {}
@@ -788,12 +797,14 @@ end
 -- Set custom color on the fly
 function Theme.SetAccent(color, duration)
     if typeof(color) ~= "Color3" then return false end
+    Theme.CurrentAccent = color
     Theme.CurrentTheme.Accent = color
     Theme.CurrentTheme.AccentGlow = color
     Theme.CurrentTheme.BorderGlow = color
     Theme.CurrentTheme.ToggleOn = color
     Theme.CurrentTheme.SliderFill = color
     Theme.CurrentTheme.ActiveCapsule = color
+    Theme.CurrentTheme.ScrollBar = color
 
     local dur = (type(duration) == "number") and duration or 0.25
     local tweenService = Services.TweenService

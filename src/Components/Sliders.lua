@@ -53,8 +53,11 @@ local clamp = clamp or function(val, minV, maxV)
 end
 
 
-local Sliders = {}
-Sliders.__index = Sliders
+local function getAccentColor()
+    if Theme and Theme.GetAccent then return Theme.GetAccent() end
+    if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
+    return Color3.fromRGB(255, 255, 255)
+end
 
 -- Safe Parent Resolution Helper
 local function resolveParent(parent)
@@ -112,6 +115,9 @@ local function getDecimals(step)
     end
     return 0
 end
+
+local Sliders = {}
+Sliders.__index = Sliders
 
 function Sliders:Create(parent, config, context)
     config = config or {}
@@ -219,12 +225,14 @@ function Sliders:Create(parent, config, context)
     vPill.ZIndex = 13
     vPill.Parent = container
 
+    local accent = getAccentColor()
+
     local vpCorner = Instance.new("UICorner")
     vpCorner.CornerRadius = UDim.new(0, 6)
     vpCorner.Parent = vPill
 
     local vpStroke = Instance.new("UIStroke")
-    vpStroke.Color = Color3.fromRGB(255, 55, 75)
+    vpStroke.Color = accent
     vpStroke.Thickness = 0.8
     vpStroke.Parent = vPill
 
@@ -233,7 +241,7 @@ function Sliders:Create(parent, config, context)
     vLbl.Size = UDim2.new(1, 0, 1, 0)
     vLbl.BackgroundTransparency = 1
     vLbl.Font = Enum.Font.GothamBold
-    vLbl.TextColor3 = Color3.fromRGB(255, 55, 75)
+    vLbl.TextColor3 = accent
     vLbl.TextSize = 8.5
     vLbl.TextXAlignment = Enum.TextXAlignment.Center
     vLbl.ZIndex = 14
@@ -266,7 +274,7 @@ function Sliders:Create(parent, config, context)
     local fill = Instance.new("Frame")
     fill.Name = "Fill"
     fill.Size = UDim2.new(initialFrac, 0, 1, 0)
-    fill.BackgroundColor3 = Color3.fromRGB(255, 55, 75)
+    fill.BackgroundColor3 = accent
     fill.BorderSizePixel = 0
     fill.Active = false
     fill.ZIndex = 13
@@ -292,7 +300,7 @@ function Sliders:Create(parent, config, context)
     knbCorner.Parent = knob
 
     local knbStroke = Instance.new("UIStroke")
-    knbStroke.Color = Color3.fromRGB(255, 55, 75)
+    knbStroke.Color = accent
     knbStroke.Thickness = 1.2
     knbStroke.Parent = knob
 
@@ -429,7 +437,7 @@ function Sliders:Create(parent, config, context)
     -- Hover animations on container
     local hoverEnterConn = container.MouseEnter:Connect(function()
         if TweenService then
-            local glowColor = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 55, 75)
+            local glowColor = getAccentColor()
             TweenService:Create(cStroke, TweenInfo.new(0.15), { Color = glowColor }):Play()
         end
     end)

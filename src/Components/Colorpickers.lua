@@ -199,8 +199,8 @@ function Colorpickers:Create(parent, config, context)
     end
 
     local title = tostring(config.Name or config.Title or "Color Picker")
-    local rawDefault = config.Color or config.Default or config.CurrentValue or Color3.fromRGB(255, 55, 75)
-    local currentColor = typeof(rawDefault) == "Color3" and rawDefault or Color3.fromRGB(255, 55, 75)
+    local rawDefault = config.Color or config.Default or config.CurrentValue or Color3.fromRGB(255, 255, 255)
+    local currentColor = typeof(rawDefault) == "Color3" and rawDefault or Color3.fromRGB(255, 255, 255)
     local curH, curS, curV = Color3.toHSV(currentColor)
 
     local flag = config.Flag
@@ -847,7 +847,7 @@ function Colorpickers:Create(parent, config, context)
         task.delay(1.2, function()
             if copyBtn and copyBtn.Parent then
                 copyBtn.Text = "Copy"
-                local accent = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 55, 75)
+                local accent = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 255, 255)
                 copyBtn.TextColor3 = accent
             end
         end)
@@ -867,7 +867,7 @@ function Colorpickers:Create(parent, config, context)
         end
 
         chevron.Text = isExpanded and "v" or ">"
-        local accent = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 55, 75)
+        local accent = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 255, 255)
         local muted = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.TextMuted) or Color3.fromRGB(160, 155, 175)
         chevron.TextColor3 = isExpanded and accent or muted
 
@@ -886,7 +886,7 @@ function Colorpickers:Create(parent, config, context)
     -- 7. Container Hover Lighting
     local hoverEnterConn = container.MouseEnter:Connect(function()
         if TweenService then
-            local glowColor = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 55, 75)
+            local glowColor = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent) or Color3.fromRGB(255, 255, 255)
             TweenService:Create(cStroke, TweenInfo.new(0.15), { Color = glowColor, Transparency = 0.40 }):Play()
         end
     end)
@@ -906,7 +906,7 @@ function Colorpickers:Create(parent, config, context)
             if not isExpanded then
                 chevron.TextColor3 = newTheme.TextMuted or Color3.fromRGB(160, 155, 175)
             else
-                chevron.TextColor3 = newTheme.Accent or Color3.fromRGB(255, 55, 75)
+                chevron.TextColor3 = newTheme.Accent or Color3.fromRGB(255, 255, 255)
             end
         end)
     end

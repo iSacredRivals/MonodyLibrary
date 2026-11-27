@@ -114,7 +114,7 @@ end
 local function getAccentColor()
     if Theme and Theme.GetAccent then return Theme.GetAccent() end
     if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
-    return Color3.fromRGB(255, 42, 85)
+    return Color3.fromRGB(255, 255, 255)
 end
 
 function Window:New(config)

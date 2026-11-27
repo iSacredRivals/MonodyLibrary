@@ -112,18 +112,18 @@ end
 -- THEME TOKENS: MONODY LIQUID GLASS (CRIMSON EDITION)
 -- ================================================================================
 local THEME = {
-    Accent = Color3.fromRGB(255, 55, 75),            -- Crimson Neon
-    AccentHover = Color3.fromRGB(255, 80, 100),       -- Bright Crimson Hover
-    AccentActive = Color3.fromRGB(210, 35, 55),       -- Active Button
-    AccentFlash = Color3.fromRGB(255, 125, 145),      -- Click Flash
-    AccentDark = Color3.fromRGB(180, 25, 45),         -- Deep Crimson
+    Accent = Color3.fromRGB(255, 255, 255),            -- Pure White
+    AccentHover = Color3.fromRGB(230, 230, 230),       -- Bright White Hover
+    AccentActive = Color3.fromRGB(200, 200, 200),       -- Active Button
+    AccentFlash = Color3.fromRGB(255, 255, 255),      -- Click Flash
+    AccentDark = Color3.fromRGB(180, 180, 180),         -- Soft White
     ModalBg = Color3.fromRGB(14, 11, 20),             -- Deep Obsidian
     DimmerBg = Color3.fromRGB(5, 4, 8),               -- Dimmer Backdrop
     CardBg = Color3.fromRGB(22, 18, 30),              -- Glass Element Background
     InputBg = Color3.fromRGB(20, 16, 28),             -- Input Field Box
     InputBorder = Color3.fromRGB(50, 42, 65),         -- Normal Input Border
-    InputBorderFocus = Color3.fromRGB(255, 55, 75),    -- Focused Crimson Border
-    BorderNeon = Color3.fromRGB(255, 55, 75),         -- Neon Border
+    InputBorderFocus = Color3.fromRGB(255, 255, 255),    -- Focused White Border
+    BorderNeon = Color3.fromRGB(255, 255, 255),         -- White Border
     BorderSoft = Color3.fromRGB(48, 42, 64),          -- Subtle Button Border
     TextWhite = Color3.fromRGB(255, 255, 255),        -- Header Text
     TextMuted = Color3.fromRGB(150, 145, 170),        -- Note / Label Text

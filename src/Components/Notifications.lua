@@ -92,16 +92,16 @@ end
 -- Default Theme & Icon Fallbacks (Monody Crimson / Darling X Liquid Glass)
 -- -----------------------------------------------------------------------------
 local DEFAULT_THEME = {
-    Accent = Color3.fromRGB(255, 55, 75),
-    AccentGlow = Color3.fromRGB(255, 110, 130),
-    AccentDark = Color3.fromRGB(180, 25, 45),
+    Accent = Color3.fromRGB(255, 255, 255),
+    AccentGlow = Color3.fromRGB(255, 255, 255),
+    AccentDark = Color3.fromRGB(200, 200, 200),
     Background = Color3.fromRGB(12, 10, 18),
     CardBg = Color3.fromRGB(18, 14, 26),
     CardTransparency = 0.85,
     RowBg = Color3.fromRGB(24, 20, 34),
     RowHover = Color3.fromRGB(36, 30, 50),
     Border = Color3.fromRGB(45, 40, 60),
-    BorderGlow = Color3.fromRGB(255, 55, 75),
+    BorderGlow = Color3.fromRGB(255, 255, 255),
     BorderTransparency = 0.30,
     Text = Color3.fromRGB(255, 255, 255),
     TextMuted = Color3.fromRGB(160, 155, 175),
@@ -321,7 +321,7 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
     local cardStroke = Instance.new("UIStroke")
     cardStroke.Name = "CardStroke"
     cardStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    cardStroke.Color = theme.Accent or Color3.fromRGB(255, 55, 75)
+    cardStroke.Color = theme.Accent or Color3.fromRGB(255, 255, 255)
     cardStroke.Thickness = 1.0
     cardStroke.Transparency = 1
     cardStroke.Parent = card
@@ -356,7 +356,7 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
     iconLabel.BackgroundTransparency = 1
     iconLabel.BorderSizePixel = 0
     iconLabel.Image = iconId
-    iconLabel.ImageColor3 = theme.Accent or Color3.fromRGB(255, 55, 75)
+    iconLabel.ImageColor3 = theme.Accent or Color3.fromRGB(255, 255, 255)
     iconLabel.ImageTransparency = 1
     iconLabel.ZIndex = 1003
     iconLabel.Parent = headerFrame
@@ -445,7 +445,7 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
     local progressFill = Instance.new("Frame")
     progressFill.Name = "ProgressFill"
     progressFill.Size = UDim2.new(1, 0, 1, 0)
-    progressFill.BackgroundColor3 = theme.Accent or Color3.fromRGB(255, 55, 75)
+    progressFill.BackgroundColor3 = theme.Accent or Color3.fromRGB(255, 255, 255)
     progressFill.BackgroundTransparency = 1
     progressFill.BorderSizePixel = 0
     progressFill.ZIndex = 1005
@@ -594,7 +594,7 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
 
             local btnStroke = Instance.new("UIStroke")
             btnStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-            btnStroke.Color = theme.Accent or Color3.fromRGB(255, 55, 75)
+            btnStroke.Color = theme.Accent or Color3.fromRGB(255, 255, 255)
             btnStroke.Thickness = 0.8
             btnStroke.Transparency = 1
             btnStroke.Parent = actionButton
@@ -638,7 +638,7 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
                     pcall(function()
                         local activeTh = getActiveTheme()
                         local flash = tweenService:Create(actionButton, TweenInfo.new(0.08), {
-                            BackgroundColor3 = activeTh.Accent or Color3.fromRGB(255, 55, 75),
+                            BackgroundColor3 = activeTh.Accent or Color3.fromRGB(255, 255, 255),
                             BackgroundTransparency = 0.15
                         })
                         flash:Play()
@@ -814,7 +814,7 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
     local dialogStroke = Instance.new("UIStroke")
     dialogStroke.Name = "DialogStroke"
     dialogStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    dialogStroke.Color = theme.Accent or Color3.fromRGB(255, 55, 75)
+    dialogStroke.Color = theme.Accent or Color3.fromRGB(255, 255, 255)
     dialogStroke.Thickness = 1.2
     dialogStroke.Transparency = 1
     dialogStroke.Parent = dialog
@@ -846,7 +846,7 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
     iconBadge.Name = "IconBadge"
     iconBadge.Size = UDim2.new(0, 28, 0, 28)
     iconBadge.Position = UDim2.new(0, 0, 0, 0)
-    iconBadge.BackgroundColor3 = theme.Accent or Color3.fromRGB(255, 55, 75)
+    iconBadge.BackgroundColor3 = theme.Accent or Color3.fromRGB(255, 255, 255)
     iconBadge.BackgroundTransparency = 1
     iconBadge.BorderSizePixel = 0
     iconBadge.ZIndex = 2003
@@ -858,7 +858,7 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
 
     local badgeStroke = Instance.new("UIStroke")
     badgeStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    badgeStroke.Color = theme.Accent or Color3.fromRGB(255, 55, 75)
+    badgeStroke.Color = theme.Accent or Color3.fromRGB(255, 255, 255)
     badgeStroke.Thickness = 1.0
     badgeStroke.Transparency = 1
     badgeStroke.Parent = iconBadge
@@ -871,7 +871,7 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
     iconLabel.BackgroundTransparency = 1
     iconLabel.BorderSizePixel = 0
     iconLabel.Image = iconId
-    iconLabel.ImageColor3 = theme.Accent or Color3.fromRGB(255, 55, 75)
+    iconLabel.ImageColor3 = theme.Accent or Color3.fromRGB(255, 255, 255)
     iconLabel.ImageTransparency = 1
     iconLabel.ZIndex = 2004
     iconLabel.Parent = iconBadge
@@ -958,7 +958,7 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
     acceptBtn.Name = "AcceptButton"
     local acceptWidth = math.max(88, #acceptText * 8 + 20)
     acceptBtn.Size = UDim2.new(0, acceptWidth, 1, 0)
-    acceptBtn.BackgroundColor3 = theme.Accent or Color3.fromRGB(255, 55, 75)
+    acceptBtn.BackgroundColor3 = theme.Accent or Color3.fromRGB(255, 255, 255)
     acceptBtn.BackgroundTransparency = 1
     acceptBtn.BorderSizePixel = 0
     acceptBtn.Font = Enum.Font.GothamBold
@@ -1065,7 +1065,7 @@ function Notifications.Prompt(selfOrConfig, maybeConfig)
                     TextColor3 = activeTh.Text or Color3.fromRGB(255, 255, 255)
                 }):Play()
                 tweenService:Create(declineStroke, TweenInfo.new(0.15), {
-                    Color = activeTh.Accent or Color3.fromRGB(255, 55, 75),
+                    Color = activeTh.Accent or Color3.fromRGB(255, 255, 255),
                     Transparency = 0.40
                 }):Play()
             end)
@@ -1254,12 +1254,12 @@ if Theme and Theme.AddListener then
                     }):Play()
                     if data.Stroke then
                         tweenService:Create(data.Stroke, tweenInfo, {
-                            Color = newTheme.Accent or Color3.fromRGB(255, 55, 75)
+                            Color = newTheme.Accent or Color3.fromRGB(255, 255, 255)
                         }):Play()
                     end
                     if data.Icon then
                         tweenService:Create(data.Icon, tweenInfo, {
-                            ImageColor3 = newTheme.Accent or Color3.fromRGB(255, 55, 75)
+                            ImageColor3 = newTheme.Accent or Color3.fromRGB(255, 255, 255)
                         }):Play()
                     end
                     if data.Title then
@@ -1269,7 +1269,7 @@ if Theme and Theme.AddListener then
                     end
                     if data.Progress then
                         tweenService:Create(data.Progress, tweenInfo, {
-                            BackgroundColor3 = newTheme.Accent or Color3.fromRGB(255, 55, 75)
+                            BackgroundColor3 = newTheme.Accent or Color3.fromRGB(255, 255, 255)
                         }):Play()
                     end
                 end)
@@ -1286,7 +1286,7 @@ if Theme and Theme.AddListener then
                     }):Play()
                     if data.Stroke then
                         tweenService:Create(data.Stroke, tweenInfo, {
-                            Color = newTheme.Accent or Color3.fromRGB(255, 55, 75)
+                            Color = newTheme.Accent or Color3.fromRGB(255, 255, 255)
                         }):Play()
                     end
                 end)

@@ -41,7 +41,7 @@ end
 local function getAccentColor()
     if Theme and Theme.GetAccent then return Theme.GetAccent() end
     if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
-    return Color3.fromRGB(255, 42, 85)
+    return Color3.fromRGB(255, 255, 255)
 end
 
 local loadedComponents = {}
@@ -118,7 +118,9 @@ function Cards.UpdateCardGeometry(card)
         end
 
         local pLayoutH = (pList and pList.AbsoluteContentSize.Y > 0) and pList.AbsoluteContentSize.Y or 0
-        parentPage.CanvasSize = UDim2.new(0, 0, 0, math.max(math.max(pageTotal, pLayoutH) + 20, 200))
+        local totalContentH = math.max(pageTotal, pLayoutH)
+        local frameH = parentPage.AbsoluteSize.Y > 0 and parentPage.AbsoluteSize.Y or 248
+        parentPage.CanvasSize = UDim2.new(0, 0, 0, math.max(totalContentH + 40, frameH))
     end
 end
 

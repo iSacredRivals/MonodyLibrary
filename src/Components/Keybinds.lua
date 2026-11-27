@@ -50,20 +50,20 @@ else
         Theme = coreTheme
     else
         local DefaultTheme = {
-            Accent = Color3.fromRGB(255, 55, 75),
-            AccentDark = Color3.fromRGB(180, 25, 45),
-            AccentGlow = Color3.fromRGB(255, 110, 130),
+            Accent = Color3.fromRGB(255, 255, 255),
+            AccentDark = Color3.fromRGB(200, 200, 200),
+            AccentGlow = Color3.fromRGB(255, 255, 255),
             Background = Color3.fromRGB(12, 10, 18),
             RowBg = Color3.fromRGB(24, 20, 34),
             RowHover = Color3.fromRGB(36, 30, 50),
             RowTransparency = 0.50,
             Border = Color3.fromRGB(45, 40, 60),
-            BorderGlow = Color3.fromRGB(255, 55, 75),
+            BorderGlow = Color3.fromRGB(255, 255, 255),
             Text = Color3.fromRGB(255, 255, 255),
             TextMuted = Color3.fromRGB(160, 155, 175),
             TextDark = Color3.fromRGB(100, 95, 115),
             BadgeBg = Color3.fromRGB(32, 26, 46),
-            BadgeText = Color3.fromRGB(255, 110, 130)
+            BadgeText = Color3.fromRGB(255, 255, 255)
         }
         Theme = {
             CurrentTheme = DefaultTheme,

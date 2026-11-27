@@ -4,7 +4,7 @@
     ================================================================================
     Author: Darling & SacredRivals
     Repository: https://github.com/iSacredRivals/MonodyLibrary
-    Design: Liquid Glass, Crimson/Scarlet Neon Glow, Responsive Mobile UIScale,
+    Design: Liquid Glass, Pure White Neon Glow, Responsive Mobile UIScale,
             Lucide Vector Iconography, Real-time Flag & Configuration Persistence.
     Rayfield Gen2 Parity: Complete drop-in compatibility and global aliases.
     Strictly Zero Emojis - 100% English.

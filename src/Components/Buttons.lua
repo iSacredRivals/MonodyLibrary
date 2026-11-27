@@ -141,7 +141,7 @@ function Button:SetInteractable(state)
     local targetBgTrans = self.Interactable and 0.45 or 0.70
     local targetStrokeTrans = self.Interactable and 0.50 or 0.80
     local targetTitleColor = self.Interactable and getThemeColor("Text", Color3.fromRGB(255, 255, 255)) or getThemeColor("TextDark", Color3.fromRGB(100, 95, 115))
-    local targetStrokeColor = self.Interactable and getThemeColor("Accent", Color3.fromRGB(255, 55, 75)) or getThemeColor("Border", Color3.fromRGB(45, 40, 60))
+    local targetStrokeColor = self.Interactable and getThemeColor("Accent", Color3.fromRGB(255, 255, 255)) or getThemeColor("Border", Color3.fromRGB(45, 40, 60))
 
     if TweenService then
         TweenService:Create(self.Frame, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
@@ -280,7 +280,7 @@ function Buttons.CreateButton(cardOrTab, config)
     -- 3. Neon Border Stroke
     local stroke = Instance.new("UIStroke")
     stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    stroke.Color = interactable and getThemeColor("Accent", Color3.fromRGB(255, 55, 75)) or getThemeColor("Border", Color3.fromRGB(45, 40, 60))
+    stroke.Color = interactable and getThemeColor("Accent", Color3.fromRGB(255, 255, 255)) or getThemeColor("Border", Color3.fromRGB(45, 40, 60))
     stroke.Thickness = 0.8
     stroke.Transparency = interactable and 0.50 or 0.80
     stroke.Parent = btnFrame
@@ -393,7 +393,7 @@ function Buttons.CreateButton(cardOrTab, config)
         if not btnObject.Interactable then return end
         isHovered = false
         if not isFlashing and TweenService then
-            local accentColor = getThemeColor("Accent", Color3.fromRGB(255, 55, 75))
+            local accentColor = getThemeColor("Accent", Color3.fromRGB(255, 255, 255))
             TweenService:Create(btnFrame, TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                 BackgroundTransparency = 0.45
             }):Play()
@@ -434,7 +434,7 @@ function Buttons.CreateButton(cardOrTab, config)
                     local targetBg = isHovered and 0.28 or 0.45
                     local targetTrans = isHovered and 0.20 or 0.50
                     local targetThick = isHovered and 1.0 or 0.8
-                    local targetColor = isHovered and glowColor or getThemeColor("Accent", Color3.fromRGB(255, 55, 75))
+                    local targetColor = isHovered and glowColor or getThemeColor("Accent", Color3.fromRGB(255, 255, 255))
 
                     TweenService:Create(btnFrame, TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                         BackgroundTransparency = targetBg

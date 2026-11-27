@@ -20,7 +20,7 @@ local FallbackTheme = {
     RowTransparency = 0.50,
     Border = Color3.fromRGB(45, 40, 60),
     BorderTransparency = 0.40,
-    Accent = Color3.fromRGB(255, 55, 75),
+    Accent = Color3.fromRGB(255, 255, 255),
     Text = Color3.fromRGB(255, 255, 255),
     TextMuted = Color3.fromRGB(160, 155, 175),
 }
