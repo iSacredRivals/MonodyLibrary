@@ -224,6 +224,7 @@ function Cards.CreateCard(selfOrParent, maybeParentOrTitle, maybeTitle)
     local CardObj = {
         Instance = card,
         Frame = card,
+        Container = card,
         Header = headerLabel,
         Parent = parentContainer
     }

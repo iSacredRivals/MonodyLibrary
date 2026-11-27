@@ -480,6 +480,7 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
         if Cards and Cards.CreateCard then
             local card = Cards.CreateCard(self.PageFrame, sectionTitle)
             table.insert(self.Sections, card)
+            self.CurrentCard = card
             return card
         end
         error("[MonodyLibrary] Cards module not loaded.")
@@ -487,10 +488,22 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     Tab.AddSection = Tab.CreateSection
     Tab.CreateCard = Tab.CreateSection
 
+    local function getTarget(tab)
+        if tab.CurrentCard then
+            return tab.CurrentCard
+        end
+        return tab.PageFrame
+    end
+
     function Tab:CreateButton(btnConfig)
         local Buttons = getComponent("Buttons")
         if Buttons and Buttons.CreateButton then
-            return Buttons.CreateButton(self.PageFrame, btnConfig)
+            local target = getTarget(self)
+            local res = Buttons.CreateButton(target, btnConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddButton = Tab.CreateButton
@@ -498,7 +511,12 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateToggle(toggleConfig)
         local Toggles = getComponent("Toggles")
         if Toggles and Toggles.CreateToggle then
-            return Toggles.CreateToggle(self.PageFrame, toggleConfig)
+            local target = getTarget(self)
+            local res = Toggles.CreateToggle(target, toggleConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddToggle = Tab.CreateToggle
@@ -506,7 +524,12 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateSlider(sliderConfig)
         local Sliders = getComponent("Sliders")
         if Sliders and Sliders.CreateSlider then
-            return Sliders.CreateSlider(self.PageFrame, sliderConfig)
+            local target = getTarget(self)
+            local res = Sliders.CreateSlider(target, sliderConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddSlider = Tab.CreateSlider
@@ -514,7 +537,12 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateDropdown(dropConfig)
         local Dropdowns = getComponent("Dropdowns")
         if Dropdowns and Dropdowns.CreateDropdown then
-            return Dropdowns.CreateDropdown(self.PageFrame, dropConfig)
+            local target = getTarget(self)
+            local res = Dropdowns.CreateDropdown(target, dropConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddDropdown = Tab.CreateDropdown
@@ -523,7 +551,12 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateInput(inputConfig)
         local Inputs = getComponent("Inputs")
         if Inputs and Inputs.CreateInput then
-            return Inputs.CreateInput(self.PageFrame, inputConfig)
+            local target = getTarget(self)
+            local res = Inputs.CreateInput(target, inputConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddInput = Tab.CreateInput
@@ -531,7 +564,12 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateKeybind(keybindConfig)
         local Keybinds = getComponent("Keybinds")
         if Keybinds and Keybinds.CreateKeybind then
-            return Keybinds.CreateKeybind(self.PageFrame, keybindConfig)
+            local target = getTarget(self)
+            local res = Keybinds.CreateKeybind(target, keybindConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddKeybind = Tab.CreateKeybind
@@ -539,7 +577,12 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateColorPicker(colorConfig)
         local Colorpickers = getComponent("Colorpickers")
         if Colorpickers and Colorpickers.CreateColorPicker then
-            return Colorpickers.CreateColorPicker(self.PageFrame, colorConfig)
+            local target = getTarget(self)
+            local res = Colorpickers.CreateColorPicker(target, colorConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddColorPicker = Tab.CreateColorPicker
@@ -547,10 +590,28 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateLabel(labelText)
         local Labels = getComponent("Labels")
         if Labels and Labels.CreateLabel then
-            return Labels.CreateLabel(self.PageFrame, labelText)
+            local target = getTarget(self)
+            local res = Labels.CreateLabel(target, labelText)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddLabel = Tab.CreateLabel
+
+    function Tab:CreateParagraph(paragraphConfig)
+        local Labels = getComponent("Labels")
+        if Labels and Labels.CreateParagraph then
+            local target = getTarget(self)
+            local res = Labels.CreateParagraph(target, paragraphConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
+        end
+    end
+    Tab.AddParagraph = Tab.CreateParagraph
 
     table.insert(engine.TabsList, Tab)
     engine.TabsByName[name] = Tab

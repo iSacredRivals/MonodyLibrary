@@ -262,8 +262,8 @@ function Buttons.CreateButton(cardOrTab, config)
     local btnFrame = Instance.new("TextButton")
     btnFrame.Name = "Button_" .. cleanName
     btnFrame.Size = UDim2.new(1, 0, 0, buttonHeight)
-    btnFrame.BackgroundColor3 = getThemeColor("RowBg", Color3.fromRGB(24, 20, 34))
-    btnFrame.BackgroundTransparency = interactable and 0.45 or 0.70
+    btnFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    btnFrame.BackgroundTransparency = interactable and 0.92 or 0.96
     btnFrame.Text = ""
     btnFrame.AutoButtonColor = false
     btnFrame.Active = interactable
@@ -280,9 +280,9 @@ function Buttons.CreateButton(cardOrTab, config)
     -- 3. Neon Border Stroke
     local stroke = Instance.new("UIStroke")
     stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    stroke.Color = interactable and getThemeColor("Accent", Color3.fromRGB(255, 255, 255)) or getThemeColor("Border", Color3.fromRGB(45, 40, 60))
+    stroke.Color = interactable and getThemeColor("Accent", Color3.fromRGB(255, 255, 255)) or Color3.fromRGB(255, 255, 255)
     stroke.Thickness = 0.8
-    stroke.Transparency = interactable and 0.50 or 0.80
+    stroke.Transparency = interactable and 0.88 or 0.94
     stroke.Parent = btnFrame
 
     -- 4. Inner Padding
@@ -293,9 +293,6 @@ function Buttons.CreateButton(cardOrTab, config)
 
     -- Theme live binding
     if Theme and Theme.Bind then
-        Theme.Bind(btnFrame, {
-            BackgroundColor3 = "RowBg",
-        })
         Theme.Bind(stroke, {
             Color = "Accent",
         })
@@ -377,14 +374,14 @@ function Buttons.CreateButton(cardOrTab, config)
         if not btnObject.Interactable then return end
         isHovered = true
         if not isFlashing and TweenService then
-            local glowColor = getThemeColor("AccentGlow", Color3.fromRGB(255, 110, 130))
+            local accentColor = getThemeColor("Accent", Color3.fromRGB(255, 255, 255))
             TweenService:Create(btnFrame, TweenInfo.new(0.15, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                BackgroundTransparency = 0.28
+                BackgroundTransparency = 0.85
             }):Play()
             TweenService:Create(stroke, TweenInfo.new(0.15, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                Transparency = 0.20,
-                Thickness = 1.0,
-                Color = glowColor
+                Transparency = 0.65,
+                Thickness = 0.8,
+                Color = accentColor
             }):Play()
         end
     end)
@@ -395,10 +392,10 @@ function Buttons.CreateButton(cardOrTab, config)
         if not isFlashing and TweenService then
             local accentColor = getThemeColor("Accent", Color3.fromRGB(255, 255, 255))
             TweenService:Create(btnFrame, TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                BackgroundTransparency = 0.45
+                BackgroundTransparency = 0.92
             }):Play()
             TweenService:Create(stroke, TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                Transparency = 0.50,
+                Transparency = 0.88,
                 Thickness = 0.8,
                 Color = accentColor
             }):Play()
@@ -414,27 +411,26 @@ function Buttons.CreateButton(cardOrTab, config)
         lastClickTime = now
 
         isFlashing = true
-        local glowColor = getThemeColor("AccentGlow", Color3.fromRGB(255, 110, 130))
+        local accentColor = getThemeColor("Accent", Color3.fromRGB(255, 255, 255))
 
         if TweenService then
             -- Instant flash effect
             TweenService:Create(btnFrame, TweenInfo.new(0.08, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                BackgroundTransparency = 0.15
+                BackgroundTransparency = 0.78
             }):Play()
             TweenService:Create(stroke, TweenInfo.new(0.08, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                Transparency = 0.05,
-                Thickness = 1.2,
-                Color = glowColor
+                Transparency = 0.40,
+                Thickness = 1.0,
+                Color = accentColor
             }):Play()
 
             -- Smooth recovery
             task.delay(0.10, function()
                 isFlashing = false
                 if btnObject.Interactable and btnFrame and btnFrame.Parent then
-                    local targetBg = isHovered and 0.28 or 0.45
-                    local targetTrans = isHovered and 0.20 or 0.50
-                    local targetThick = isHovered and 1.0 or 0.8
-                    local targetColor = isHovered and glowColor or getThemeColor("Accent", Color3.fromRGB(255, 255, 255))
+                    local targetBg = isHovered and 0.85 or 0.92
+                    local targetTrans = isHovered and 0.65 or 0.88
+                    local targetThick = 0.8
 
                     TweenService:Create(btnFrame, TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                         BackgroundTransparency = targetBg
@@ -442,7 +438,7 @@ function Buttons.CreateButton(cardOrTab, config)
                     TweenService:Create(stroke, TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                         Transparency = targetTrans,
                         Thickness = targetThick,
-                        Color = targetColor
+                        Color = accentColor
                     }):Play()
                 end
             end)

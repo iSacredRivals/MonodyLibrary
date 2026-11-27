@@ -174,7 +174,7 @@ end
 -- -----------------------------------------------------------------------------
 -- Holder Configuration & Positioning
 -- -----------------------------------------------------------------------------
-Notifications.HolderPosition = "TopCenter"
+Notifications.HolderPosition = "BottomRight"
 Notifications.ScreenGui = nil
 Notifications.Holder = nil
 Notifications.HolderLayout = nil
@@ -183,10 +183,12 @@ Notifications.ActivePrompts = {}
 Notifications.CustomTheme = nil
 
 local function getHolderCoordinates(posType)
-    if posType == "BottomRight" then
-        return Vector2.new(0, 1), UDim2.new(1, -290, 1, -20), Enum.VerticalAlignment.Bottom
-    else
-        return Vector2.new(0, 0), UDim2.new(0.5, -140, 0, 20), Enum.VerticalAlignment.Top
+    if posType == "TopCenter" then
+        return Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 20), Enum.VerticalAlignment.Top, Enum.HorizontalAlignment.Center
+    elseif posType == "BottomLeft" then
+        return Vector2.new(0, 1), UDim2.new(0, 20, 1, -20), Enum.VerticalAlignment.Bottom, Enum.HorizontalAlignment.Left
+    else -- Default: BottomRight
+        return Vector2.new(1, 1), UDim2.new(1, -20, 1, -20), Enum.VerticalAlignment.Bottom, Enum.HorizontalAlignment.Right
     end
 end
 
@@ -211,11 +213,12 @@ local function ensureHolder(positionOverride)
     local posType = positionOverride or Notifications.HolderPosition
 
     if Notifications.Holder and Notifications.Holder.Parent == gui then
-        local anchor, pos, vertAlign = getHolderCoordinates(posType)
+        local anchor, pos, vertAlign, horizAlign = getHolderCoordinates(posType)
         Notifications.Holder.AnchorPoint = anchor
         Notifications.Holder.Position = pos
         if Notifications.HolderLayout then
             Notifications.HolderLayout.VerticalAlignment = vertAlign
+            Notifications.HolderLayout.HorizontalAlignment = horizAlign
         end
         return Notifications.Holder
     end
@@ -228,7 +231,7 @@ local function ensureHolder(positionOverride)
     holder.BorderSizePixel = 0
     holder.ZIndex = 1000
 
-    local anchor, pos, vertAlign = getHolderCoordinates(posType)
+    local anchor, pos, vertAlign, horizAlign = getHolderCoordinates(posType)
     holder.AnchorPoint = anchor
     holder.Position = pos
 
@@ -236,7 +239,7 @@ local function ensureHolder(positionOverride)
     layout.Name = "HolderLayout"
     layout.Padding = UDim.new(0, 8)
     layout.SortOrder = Enum.SortOrder.LayoutOrder
-    layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    layout.HorizontalAlignment = horizAlign
     layout.VerticalAlignment = vertAlign
     layout.Parent = holder
 
@@ -274,10 +277,11 @@ function Notifications.SetHolderPosition(selfOrPos, maybePos)
     end
 
     if Notifications.Holder and Notifications.HolderLayout then
-        local anchor, udimPos, vertAlign = getHolderCoordinates(pos)
+        local anchor, udimPos, vertAlign, horizAlign = getHolderCoordinates(pos)
         Notifications.Holder.AnchorPoint = anchor
         Notifications.Holder.Position = udimPos
         Notifications.HolderLayout.VerticalAlignment = vertAlign
+        Notifications.HolderLayout.HorizontalAlignment = horizAlign
     end
 end
 
@@ -308,21 +312,21 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
     card.Name = "NotificationCard"
     card.Size = UDim2.new(1, 0, 0, 0)
     card.AutomaticSize = Enum.AutomaticSize.Y
-    card.BackgroundColor3 = theme.CardBg or Color3.fromRGB(18, 14, 26)
+    card.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
     card.BackgroundTransparency = 1
     card.BorderSizePixel = 0
     card.ClipsDescendants = true
     card.ZIndex = 1001
 
     local cardCorner = Instance.new("UICorner")
-    cardCorner.CornerRadius = UDim.new(0, 10)
+    cardCorner.CornerRadius = UDim.new(0, 12)
     cardCorner.Parent = card
 
     local cardStroke = Instance.new("UIStroke")
     cardStroke.Name = "CardStroke"
     cardStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     cardStroke.Color = theme.Accent or Color3.fromRGB(255, 255, 255)
-    cardStroke.Thickness = 1.0
+    cardStroke.Thickness = 0.8
     cardStroke.Transparency = 1
     cardStroke.Parent = card
 
@@ -434,9 +438,9 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
     -- Dismiss Progress Bar Track & Fill
     local progressTrack = Instance.new("Frame")
     progressTrack.Name = "ProgressTrack"
-    progressTrack.Size = UDim2.new(1, 0, 0, 2.5)
-    progressTrack.Position = UDim2.new(0, 0, 1, -2.5)
-    progressTrack.BackgroundColor3 = Color3.fromRGB(30, 25, 42)
+    progressTrack.Size = UDim2.new(1, 0, 0, 2)
+    progressTrack.Position = UDim2.new(0, 0, 1, -2)
+    progressTrack.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     progressTrack.BackgroundTransparency = 1
     progressTrack.BorderSizePixel = 0
     progressTrack.ZIndex = 1004
@@ -662,13 +666,13 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
 
     if tweenService then
         pcall(function()
-            -- Glass card with 0.85 background transparency
+            -- Modern frosted liquid glass card
             tweenService:Create(card, entranceInfo, {
-                BackgroundTransparency = 0.85
+                BackgroundTransparency = 0.25
             }):Play()
 
             tweenService:Create(cardStroke, entranceInfo, {
-                Transparency = 0.30
+                Transparency = 0.80
             }):Play()
 
             tweenService:Create(iconLabel, entranceInfo, {
@@ -688,11 +692,11 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
             }):Play()
 
             tweenService:Create(progressTrack, entranceInfo, {
-                BackgroundTransparency = 0.65
+                BackgroundTransparency = 0.90
             }):Play()
 
             tweenService:Create(progressFill, entranceInfo, {
-                BackgroundTransparency = 0
+                BackgroundTransparency = 0.20
             }):Play()
 
             for _, btnData in ipairs(actionButtonsList) do

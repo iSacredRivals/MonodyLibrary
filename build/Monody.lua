@@ -5527,7 +5527,7 @@ end
 -- -----------------------------------------------------------------------------
 -- Holder Configuration & Positioning
 -- -----------------------------------------------------------------------------
-Notifications.HolderPosition = "TopCenter"
+Notifications.HolderPosition = "BottomRight"
 Notifications.ScreenGui = nil
 Notifications.Holder = nil
 Notifications.HolderLayout = nil
@@ -5536,10 +5536,12 @@ Notifications.ActivePrompts = {}
 Notifications.CustomTheme = nil
 
 local function getHolderCoordinates(posType)
-    if posType == "BottomRight" then
-        return Vector2.new(0, 1), UDim2.new(1, -290, 1, -20), Enum.VerticalAlignment.Bottom
-    else
-        return Vector2.new(0, 0), UDim2.new(0.5, -140, 0, 20), Enum.VerticalAlignment.Top
+    if posType == "TopCenter" then
+        return Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 20), Enum.VerticalAlignment.Top, Enum.HorizontalAlignment.Center
+    elseif posType == "BottomLeft" then
+        return Vector2.new(0, 1), UDim2.new(0, 20, 1, -20), Enum.VerticalAlignment.Bottom, Enum.HorizontalAlignment.Left
+    else -- Default: BottomRight
+        return Vector2.new(1, 1), UDim2.new(1, -20, 1, -20), Enum.VerticalAlignment.Bottom, Enum.HorizontalAlignment.Right
     end
 end
 
@@ -5564,11 +5566,12 @@ local function ensureHolder(positionOverride)
     local posType = positionOverride or Notifications.HolderPosition
 
     if Notifications.Holder and Notifications.Holder.Parent == gui then
-        local anchor, pos, vertAlign = getHolderCoordinates(posType)
+        local anchor, pos, vertAlign, horizAlign = getHolderCoordinates(posType)
         Notifications.Holder.AnchorPoint = anchor
         Notifications.Holder.Position = pos
         if Notifications.HolderLayout then
             Notifications.HolderLayout.VerticalAlignment = vertAlign
+            Notifications.HolderLayout.HorizontalAlignment = horizAlign
         end
         return Notifications.Holder
     end
@@ -5581,7 +5584,7 @@ local function ensureHolder(positionOverride)
     holder.BorderSizePixel = 0
     holder.ZIndex = 1000
 
-    local anchor, pos, vertAlign = getHolderCoordinates(posType)
+    local anchor, pos, vertAlign, horizAlign = getHolderCoordinates(posType)
     holder.AnchorPoint = anchor
     holder.Position = pos
 
@@ -5589,7 +5592,7 @@ local function ensureHolder(positionOverride)
     layout.Name = "HolderLayout"
     layout.Padding = UDim.new(0, 8)
     layout.SortOrder = Enum.SortOrder.LayoutOrder
-    layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    layout.HorizontalAlignment = horizAlign
     layout.VerticalAlignment = vertAlign
     layout.Parent = holder
 
@@ -5627,10 +5630,11 @@ function Notifications.SetHolderPosition(selfOrPos, maybePos)
     end
 
     if Notifications.Holder and Notifications.HolderLayout then
-        local anchor, udimPos, vertAlign = getHolderCoordinates(pos)
+        local anchor, udimPos, vertAlign, horizAlign = getHolderCoordinates(pos)
         Notifications.Holder.AnchorPoint = anchor
         Notifications.Holder.Position = udimPos
         Notifications.HolderLayout.VerticalAlignment = vertAlign
+        Notifications.HolderLayout.HorizontalAlignment = horizAlign
     end
 end
 
@@ -5661,21 +5665,21 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
     card.Name = "NotificationCard"
     card.Size = UDim2.new(1, 0, 0, 0)
     card.AutomaticSize = Enum.AutomaticSize.Y
-    card.BackgroundColor3 = theme.CardBg or Color3.fromRGB(18, 14, 26)
+    card.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
     card.BackgroundTransparency = 1
     card.BorderSizePixel = 0
     card.ClipsDescendants = true
     card.ZIndex = 1001
 
     local cardCorner = Instance.new("UICorner")
-    cardCorner.CornerRadius = UDim.new(0, 10)
+    cardCorner.CornerRadius = UDim.new(0, 12)
     cardCorner.Parent = card
 
     local cardStroke = Instance.new("UIStroke")
     cardStroke.Name = "CardStroke"
     cardStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     cardStroke.Color = theme.Accent or Color3.fromRGB(255, 255, 255)
-    cardStroke.Thickness = 1.0
+    cardStroke.Thickness = 0.8
     cardStroke.Transparency = 1
     cardStroke.Parent = card
 
@@ -5787,9 +5791,9 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
     -- Dismiss Progress Bar Track & Fill
     local progressTrack = Instance.new("Frame")
     progressTrack.Name = "ProgressTrack"
-    progressTrack.Size = UDim2.new(1, 0, 0, 2.5)
-    progressTrack.Position = UDim2.new(0, 0, 1, -2.5)
-    progressTrack.BackgroundColor3 = Color3.fromRGB(30, 25, 42)
+    progressTrack.Size = UDim2.new(1, 0, 0, 2)
+    progressTrack.Position = UDim2.new(0, 0, 1, -2)
+    progressTrack.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     progressTrack.BackgroundTransparency = 1
     progressTrack.BorderSizePixel = 0
     progressTrack.ZIndex = 1004
@@ -6015,13 +6019,13 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
 
     if tweenService then
         pcall(function()
-            -- Glass card with 0.85 background transparency
+            -- Modern frosted liquid glass card
             tweenService:Create(card, entranceInfo, {
-                BackgroundTransparency = 0.85
+                BackgroundTransparency = 0.25
             }):Play()
 
             tweenService:Create(cardStroke, entranceInfo, {
-                Transparency = 0.30
+                Transparency = 0.80
             }):Play()
 
             tweenService:Create(iconLabel, entranceInfo, {
@@ -6041,11 +6045,11 @@ function Notifications.Notify(selfOrConfig, maybeConfig)
             }):Play()
 
             tweenService:Create(progressTrack, entranceInfo, {
-                BackgroundTransparency = 0.65
+                BackgroundTransparency = 0.90
             }):Play()
 
             tweenService:Create(progressFill, entranceInfo, {
-                BackgroundTransparency = 0
+                BackgroundTransparency = 0.20
             }):Play()
 
             for _, btnData in ipairs(actionButtonsList) do
@@ -7328,6 +7332,7 @@ function Cards.CreateCard(selfOrParent, maybeParentOrTitle, maybeTitle)
     local CardObj = {
         Instance = card,
         Frame = card,
+        Container = card,
         Header = headerLabel,
         Parent = parentContainer
     }
@@ -7725,8 +7730,8 @@ function Buttons.CreateButton(cardOrTab, config)
     local btnFrame = Instance.new("TextButton")
     btnFrame.Name = "Button_" .. cleanName
     btnFrame.Size = UDim2.new(1, 0, 0, buttonHeight)
-    btnFrame.BackgroundColor3 = getThemeColor("RowBg", Color3.fromRGB(24, 20, 34))
-    btnFrame.BackgroundTransparency = interactable and 0.45 or 0.70
+    btnFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    btnFrame.BackgroundTransparency = interactable and 0.92 or 0.96
     btnFrame.Text = ""
     btnFrame.AutoButtonColor = false
     btnFrame.Active = interactable
@@ -7743,9 +7748,9 @@ function Buttons.CreateButton(cardOrTab, config)
     -- 3. Neon Border Stroke
     local stroke = Instance.new("UIStroke")
     stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    stroke.Color = interactable and getThemeColor("Accent", Color3.fromRGB(255, 255, 255)) or getThemeColor("Border", Color3.fromRGB(45, 40, 60))
+    stroke.Color = interactable and getThemeColor("Accent", Color3.fromRGB(255, 255, 255)) or Color3.fromRGB(255, 255, 255)
     stroke.Thickness = 0.8
-    stroke.Transparency = interactable and 0.50 or 0.80
+    stroke.Transparency = interactable and 0.88 or 0.94
     stroke.Parent = btnFrame
 
     -- 4. Inner Padding
@@ -7756,9 +7761,6 @@ function Buttons.CreateButton(cardOrTab, config)
 
     -- Theme live binding
     if Theme and Theme.Bind then
-        Theme.Bind(btnFrame, {
-            BackgroundColor3 = "RowBg",
-        })
         Theme.Bind(stroke, {
             Color = "Accent",
         })
@@ -7840,14 +7842,14 @@ function Buttons.CreateButton(cardOrTab, config)
         if not btnObject.Interactable then return end
         isHovered = true
         if not isFlashing and TweenService then
-            local glowColor = getThemeColor("AccentGlow", Color3.fromRGB(255, 110, 130))
+            local accentColor = getThemeColor("Accent", Color3.fromRGB(255, 255, 255))
             TweenService:Create(btnFrame, TweenInfo.new(0.15, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                BackgroundTransparency = 0.28
+                BackgroundTransparency = 0.85
             }):Play()
             TweenService:Create(stroke, TweenInfo.new(0.15, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                Transparency = 0.20,
-                Thickness = 1.0,
-                Color = glowColor
+                Transparency = 0.65,
+                Thickness = 0.8,
+                Color = accentColor
             }):Play()
         end
     end)
@@ -7858,10 +7860,10 @@ function Buttons.CreateButton(cardOrTab, config)
         if not isFlashing and TweenService then
             local accentColor = getThemeColor("Accent", Color3.fromRGB(255, 255, 255))
             TweenService:Create(btnFrame, TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                BackgroundTransparency = 0.45
+                BackgroundTransparency = 0.92
             }):Play()
             TweenService:Create(stroke, TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                Transparency = 0.50,
+                Transparency = 0.88,
                 Thickness = 0.8,
                 Color = accentColor
             }):Play()
@@ -7877,27 +7879,26 @@ function Buttons.CreateButton(cardOrTab, config)
         lastClickTime = now
 
         isFlashing = true
-        local glowColor = getThemeColor("AccentGlow", Color3.fromRGB(255, 110, 130))
+        local accentColor = getThemeColor("Accent", Color3.fromRGB(255, 255, 255))
 
         if TweenService then
             -- Instant flash effect
             TweenService:Create(btnFrame, TweenInfo.new(0.08, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                BackgroundTransparency = 0.15
+                BackgroundTransparency = 0.78
             }):Play()
             TweenService:Create(stroke, TweenInfo.new(0.08, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-                Transparency = 0.05,
-                Thickness = 1.2,
-                Color = glowColor
+                Transparency = 0.40,
+                Thickness = 1.0,
+                Color = accentColor
             }):Play()
 
             -- Smooth recovery
             task.delay(0.10, function()
                 isFlashing = false
                 if btnObject.Interactable and btnFrame and btnFrame.Parent then
-                    local targetBg = isHovered and 0.28 or 0.45
-                    local targetTrans = isHovered and 0.20 or 0.50
-                    local targetThick = isHovered and 1.0 or 0.8
-                    local targetColor = isHovered and glowColor or getThemeColor("Accent", Color3.fromRGB(255, 255, 255))
+                    local targetBg = isHovered and 0.85 or 0.92
+                    local targetTrans = isHovered and 0.65 or 0.88
+                    local targetThick = 0.8
 
                     TweenService:Create(btnFrame, TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                         BackgroundTransparency = targetBg
@@ -7905,7 +7906,7 @@ function Buttons.CreateButton(cardOrTab, config)
                     TweenService:Create(stroke, TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
                         Transparency = targetTrans,
                         Thickness = targetThick,
-                        Color = targetColor
+                        Color = accentColor
                     }):Play()
                 end
             end)
@@ -8298,30 +8299,38 @@ local function resolveParent(parent)
         return parent
     end
     if type(parent) == "table" then
+        if parent.CurrentCard then
+            local cardRes = resolveParent(parent.CurrentCard)
+            if cardRes then return cardRes end
+        end
         if parent.GetActiveCard and type(parent.GetActiveCard) == "function" then
-            local card = parent:GetActiveCard()
-            if typeof(card) == "Instance" then return card end
+            local ok, card = pcall(function() return parent:GetActiveCard() end)
+            if ok and card then
+                local cardRes = resolveParent(card)
+                if cardRes then return cardRes end
+            end
         end
-        if parent.CurrentCard and typeof(parent.CurrentCard) == "Instance" then
-            return parent.CurrentCard
+        if parent.Card then
+            local cardRes = resolveParent(parent.Card)
+            if cardRes then return cardRes end
         end
-        if parent.Card and typeof(parent.Card) == "Instance" then
-            return parent.Card
+        if typeof(parent.PageFrame) == "Instance" then
+            return parent.PageFrame
         end
-        if parent.Container and typeof(parent.Container) == "Instance" then
+        if typeof(parent.Container) == "Instance" then
             return parent.Container
         end
-        if parent.Page and typeof(parent.Page) == "Instance" then
-            return parent.Page
+        if typeof(parent.Frame) == "Instance" then
+            return parent.Frame
         end
-        if parent.ContentFrame and typeof(parent.ContentFrame) == "Instance" then
-            return parent.ContentFrame
-        end
-        if parent.Instance and typeof(parent.Instance) == "Instance" then
+        if typeof(parent.Instance) == "Instance" then
             return parent.Instance
         end
-        if parent.Frame and typeof(parent.Frame) == "Instance" then
-            return parent.Frame
+        if typeof(parent.Page) == "Instance" then
+            return parent.Page
+        end
+        if typeof(parent.ContentFrame) == "Instance" then
+            return parent.ContentFrame
         end
     end
     return nil
@@ -8352,8 +8361,36 @@ end
 local Sliders = {}
 Sliders.__index = Sliders
 
-function Sliders:Create(parent, config, context)
-    config = config or {}
+-- Helper: Normalize Arguments for both dot and colon calls
+local function normalizeArgs(selfOrParent, maybeParentOrConfig, maybeConfig)
+    local parent, config, context
+    if maybeConfig ~= nil then
+        if selfOrParent == Sliders then
+            parent = maybeParentOrConfig
+            config = maybeConfig
+            context = nil
+        else
+            parent = selfOrParent
+            config = maybeParentOrConfig
+            context = maybeConfig
+        end
+    elseif maybeParentOrConfig ~= nil then
+        if selfOrParent == Sliders then
+            parent = nil
+            config = maybeParentOrConfig
+        else
+            parent = selfOrParent
+            config = maybeParentOrConfig
+        end
+    else
+        config = selfOrParent
+        parent = nil
+    end
+    return parent, config or {}, context
+end
+
+function Sliders.Create(selfOrParent, maybeParentOrConfig, maybeConfig)
+    local parent, config, context = normalizeArgs(selfOrParent, maybeParentOrConfig, maybeConfig)
     local parentInstance = resolveParent(parent)
     if not parentInstance then
         warn("[Monody Sliders] Invalid parent provided for slider: " .. tostring(config.Name or config.Title or "Unnamed"))
@@ -8423,9 +8460,9 @@ function Sliders:Create(parent, config, context)
 
     local cStroke = Instance.new("UIStroke")
     cStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    cStroke.Color = Color3.fromRGB(45, 40, 60)
+    cStroke.Color = Color3.fromRGB(255, 255, 255)
     cStroke.Thickness = 0.8
-    cStroke.Transparency = 0.40
+    cStroke.Transparency = 0.88
     cStroke.Parent = container
 
     local pad = Instance.new("UIPadding")
@@ -8452,8 +8489,8 @@ function Sliders:Create(parent, config, context)
     vPill.Name = "ValueBadge"
     vPill.Size = UDim2.new(0, 52, 0, 16)
     vPill.Position = UDim2.new(1, -52, 0, 4)
-    vPill.BackgroundColor3 = Color3.fromRGB(32, 26, 46)
-    vPill.BackgroundTransparency = 0.20
+    vPill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    vPill.BackgroundTransparency = 0.90
     vPill.BorderSizePixel = 0
     vPill.ZIndex = 13
     vPill.Parent = container
@@ -8467,6 +8504,7 @@ function Sliders:Create(parent, config, context)
     local vpStroke = Instance.new("UIStroke")
     vpStroke.Color = accent
     vpStroke.Thickness = 0.8
+    vpStroke.Transparency = 0.65
     vpStroke.Parent = vPill
 
     local vLbl = Instance.new("TextLabel")
@@ -8485,7 +8523,8 @@ function Sliders:Create(parent, config, context)
     track.Name = "Track"
     track.Size = UDim2.new(1, -14, 0, 8)
     track.Position = UDim2.new(0, 7, 0, 26)
-    track.BackgroundColor3 = Color3.fromRGB(30, 25, 42)
+    track.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    track.BackgroundTransparency = 0.85
     track.AutoButtonColor = false
     track.Text = ""
     track.Active = true
@@ -8497,9 +8536,9 @@ function Sliders:Create(parent, config, context)
     trkCorner.Parent = track
 
     local trkStroke = Instance.new("UIStroke")
-    trkStroke.Color = Color3.fromRGB(48, 42, 66)
+    trkStroke.Color = Color3.fromRGB(255, 255, 255)
     trkStroke.Thickness = 0.8
-    trkStroke.Transparency = 0.50
+    trkStroke.Transparency = 0.88
     trkStroke.Parent = track
 
     -- Neon Fill Bar
@@ -8671,15 +8710,14 @@ function Sliders:Create(parent, config, context)
     local hoverEnterConn = container.MouseEnter:Connect(function()
         if TweenService then
             local glowColor = getAccentColor()
-            TweenService:Create(cStroke, TweenInfo.new(0.15), { Color = glowColor }):Play()
+            TweenService:Create(cStroke, TweenInfo.new(0.15), { Color = glowColor, Transparency = 0.60 }):Play()
         end
     end)
     table.insert(inputConnections, hoverEnterConn)
 
     local hoverLeaveConn = container.MouseLeave:Connect(function()
         if TweenService then
-            local borderColor = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Border) or Color3.fromRGB(45, 40, 60)
-            TweenService:Create(cStroke, TweenInfo.new(0.15), { Color = borderColor }):Play()
+            TweenService:Create(cStroke, TweenInfo.new(0.15), { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.88 }):Play()
         end
     end)
     table.insert(inputConnections, hoverLeaveConn)
@@ -8750,7 +8788,7 @@ Sliders.CreateSlider = Sliders.Create
 function Sliders.Inject(target, context)
     if type(target) ~= "table" then return end
     target.CreateSlider = function(self, config)
-        return Sliders:Create(self, config, context)
+        return Sliders.Create(self, config, context)
     end
     target.AddSlider = target.CreateSlider
 end
@@ -12231,6 +12269,7 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
         if Cards and Cards.CreateCard then
             local card = Cards.CreateCard(self.PageFrame, sectionTitle)
             table.insert(self.Sections, card)
+            self.CurrentCard = card
             return card
         end
         error("[MonodyLibrary] Cards module not loaded.")
@@ -12238,10 +12277,22 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     Tab.AddSection = Tab.CreateSection
     Tab.CreateCard = Tab.CreateSection
 
+    local function getTarget(tab)
+        if tab.CurrentCard then
+            return tab.CurrentCard
+        end
+        return tab.PageFrame
+    end
+
     function Tab:CreateButton(btnConfig)
         local Buttons = getComponent("Buttons")
         if Buttons and Buttons.CreateButton then
-            return Buttons.CreateButton(self.PageFrame, btnConfig)
+            local target = getTarget(self)
+            local res = Buttons.CreateButton(target, btnConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddButton = Tab.CreateButton
@@ -12249,7 +12300,12 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateToggle(toggleConfig)
         local Toggles = getComponent("Toggles")
         if Toggles and Toggles.CreateToggle then
-            return Toggles.CreateToggle(self.PageFrame, toggleConfig)
+            local target = getTarget(self)
+            local res = Toggles.CreateToggle(target, toggleConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddToggle = Tab.CreateToggle
@@ -12257,7 +12313,12 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateSlider(sliderConfig)
         local Sliders = getComponent("Sliders")
         if Sliders and Sliders.CreateSlider then
-            return Sliders.CreateSlider(self.PageFrame, sliderConfig)
+            local target = getTarget(self)
+            local res = Sliders.CreateSlider(target, sliderConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddSlider = Tab.CreateSlider
@@ -12265,7 +12326,12 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateDropdown(dropConfig)
         local Dropdowns = getComponent("Dropdowns")
         if Dropdowns and Dropdowns.CreateDropdown then
-            return Dropdowns.CreateDropdown(self.PageFrame, dropConfig)
+            local target = getTarget(self)
+            local res = Dropdowns.CreateDropdown(target, dropConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddDropdown = Tab.CreateDropdown
@@ -12274,7 +12340,12 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateInput(inputConfig)
         local Inputs = getComponent("Inputs")
         if Inputs and Inputs.CreateInput then
-            return Inputs.CreateInput(self.PageFrame, inputConfig)
+            local target = getTarget(self)
+            local res = Inputs.CreateInput(target, inputConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddInput = Tab.CreateInput
@@ -12282,7 +12353,12 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateKeybind(keybindConfig)
         local Keybinds = getComponent("Keybinds")
         if Keybinds and Keybinds.CreateKeybind then
-            return Keybinds.CreateKeybind(self.PageFrame, keybindConfig)
+            local target = getTarget(self)
+            local res = Keybinds.CreateKeybind(target, keybindConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddKeybind = Tab.CreateKeybind
@@ -12290,7 +12366,12 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateColorPicker(colorConfig)
         local Colorpickers = getComponent("Colorpickers")
         if Colorpickers and Colorpickers.CreateColorPicker then
-            return Colorpickers.CreateColorPicker(self.PageFrame, colorConfig)
+            local target = getTarget(self)
+            local res = Colorpickers.CreateColorPicker(target, colorConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddColorPicker = Tab.CreateColorPicker
@@ -12298,10 +12379,28 @@ function Tabs.CreateTab(selfOrWindow, nameOrConfig, maybeIcon)
     function Tab:CreateLabel(labelText)
         local Labels = getComponent("Labels")
         if Labels and Labels.CreateLabel then
-            return Labels.CreateLabel(self.PageFrame, labelText)
+            local target = getTarget(self)
+            local res = Labels.CreateLabel(target, labelText)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
         end
     end
     Tab.AddLabel = Tab.CreateLabel
+
+    function Tab:CreateParagraph(paragraphConfig)
+        local Labels = getComponent("Labels")
+        if Labels and Labels.CreateParagraph then
+            local target = getTarget(self)
+            local res = Labels.CreateParagraph(target, paragraphConfig)
+            if self.CurrentCard and self.CurrentCard.UpdateGeometry then
+                self.CurrentCard:UpdateGeometry()
+            end
+            return res
+        end
+    end
+    Tab.AddParagraph = Tab.CreateParagraph
 
     table.insert(engine.TabsList, Tab)
     engine.TabsByName[name] = Tab

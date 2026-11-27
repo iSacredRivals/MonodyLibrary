@@ -65,30 +65,38 @@ local function resolveParent(parent)
         return parent
     end
     if type(parent) == "table" then
+        if parent.CurrentCard then
+            local cardRes = resolveParent(parent.CurrentCard)
+            if cardRes then return cardRes end
+        end
         if parent.GetActiveCard and type(parent.GetActiveCard) == "function" then
-            local card = parent:GetActiveCard()
-            if typeof(card) == "Instance" then return card end
+            local ok, card = pcall(function() return parent:GetActiveCard() end)
+            if ok and card then
+                local cardRes = resolveParent(card)
+                if cardRes then return cardRes end
+            end
         end
-        if parent.CurrentCard and typeof(parent.CurrentCard) == "Instance" then
-            return parent.CurrentCard
+        if parent.Card then
+            local cardRes = resolveParent(parent.Card)
+            if cardRes then return cardRes end
         end
-        if parent.Card and typeof(parent.Card) == "Instance" then
-            return parent.Card
+        if typeof(parent.PageFrame) == "Instance" then
+            return parent.PageFrame
         end
-        if parent.Container and typeof(parent.Container) == "Instance" then
+        if typeof(parent.Container) == "Instance" then
             return parent.Container
         end
-        if parent.Page and typeof(parent.Page) == "Instance" then
-            return parent.Page
+        if typeof(parent.Frame) == "Instance" then
+            return parent.Frame
         end
-        if parent.ContentFrame and typeof(parent.ContentFrame) == "Instance" then
-            return parent.ContentFrame
-        end
-        if parent.Instance and typeof(parent.Instance) == "Instance" then
+        if typeof(parent.Instance) == "Instance" then
             return parent.Instance
         end
-        if parent.Frame and typeof(parent.Frame) == "Instance" then
-            return parent.Frame
+        if typeof(parent.Page) == "Instance" then
+            return parent.Page
+        end
+        if typeof(parent.ContentFrame) == "Instance" then
+            return parent.ContentFrame
         end
     end
     return nil
@@ -119,8 +127,36 @@ end
 local Sliders = {}
 Sliders.__index = Sliders
 
-function Sliders:Create(parent, config, context)
-    config = config or {}
+-- Helper: Normalize Arguments for both dot and colon calls
+local function normalizeArgs(selfOrParent, maybeParentOrConfig, maybeConfig)
+    local parent, config, context
+    if maybeConfig ~= nil then
+        if selfOrParent == Sliders then
+            parent = maybeParentOrConfig
+            config = maybeConfig
+            context = nil
+        else
+            parent = selfOrParent
+            config = maybeParentOrConfig
+            context = maybeConfig
+        end
+    elseif maybeParentOrConfig ~= nil then
+        if selfOrParent == Sliders then
+            parent = nil
+            config = maybeParentOrConfig
+        else
+            parent = selfOrParent
+            config = maybeParentOrConfig
+        end
+    else
+        config = selfOrParent
+        parent = nil
+    end
+    return parent, config or {}, context
+end
+
+function Sliders.Create(selfOrParent, maybeParentOrConfig, maybeConfig)
+    local parent, config, context = normalizeArgs(selfOrParent, maybeParentOrConfig, maybeConfig)
     local parentInstance = resolveParent(parent)
     if not parentInstance then
         warn("[Monody Sliders] Invalid parent provided for slider: " .. tostring(config.Name or config.Title or "Unnamed"))
@@ -190,9 +226,9 @@ function Sliders:Create(parent, config, context)
 
     local cStroke = Instance.new("UIStroke")
     cStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    cStroke.Color = Color3.fromRGB(45, 40, 60)
+    cStroke.Color = Color3.fromRGB(255, 255, 255)
     cStroke.Thickness = 0.8
-    cStroke.Transparency = 0.40
+    cStroke.Transparency = 0.88
     cStroke.Parent = container
 
     local pad = Instance.new("UIPadding")
@@ -219,8 +255,8 @@ function Sliders:Create(parent, config, context)
     vPill.Name = "ValueBadge"
     vPill.Size = UDim2.new(0, 52, 0, 16)
     vPill.Position = UDim2.new(1, -52, 0, 4)
-    vPill.BackgroundColor3 = Color3.fromRGB(32, 26, 46)
-    vPill.BackgroundTransparency = 0.20
+    vPill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    vPill.BackgroundTransparency = 0.90
     vPill.BorderSizePixel = 0
     vPill.ZIndex = 13
     vPill.Parent = container
@@ -234,6 +270,7 @@ function Sliders:Create(parent, config, context)
     local vpStroke = Instance.new("UIStroke")
     vpStroke.Color = accent
     vpStroke.Thickness = 0.8
+    vpStroke.Transparency = 0.65
     vpStroke.Parent = vPill
 
     local vLbl = Instance.new("TextLabel")
@@ -252,7 +289,8 @@ function Sliders:Create(parent, config, context)
     track.Name = "Track"
     track.Size = UDim2.new(1, -14, 0, 8)
     track.Position = UDim2.new(0, 7, 0, 26)
-    track.BackgroundColor3 = Color3.fromRGB(30, 25, 42)
+    track.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    track.BackgroundTransparency = 0.85
     track.AutoButtonColor = false
     track.Text = ""
     track.Active = true
@@ -264,9 +302,9 @@ function Sliders:Create(parent, config, context)
     trkCorner.Parent = track
 
     local trkStroke = Instance.new("UIStroke")
-    trkStroke.Color = Color3.fromRGB(48, 42, 66)
+    trkStroke.Color = Color3.fromRGB(255, 255, 255)
     trkStroke.Thickness = 0.8
-    trkStroke.Transparency = 0.50
+    trkStroke.Transparency = 0.88
     trkStroke.Parent = track
 
     -- Neon Fill Bar
@@ -438,15 +476,14 @@ function Sliders:Create(parent, config, context)
     local hoverEnterConn = container.MouseEnter:Connect(function()
         if TweenService then
             local glowColor = getAccentColor()
-            TweenService:Create(cStroke, TweenInfo.new(0.15), { Color = glowColor }):Play()
+            TweenService:Create(cStroke, TweenInfo.new(0.15), { Color = glowColor, Transparency = 0.60 }):Play()
         end
     end)
     table.insert(inputConnections, hoverEnterConn)
 
     local hoverLeaveConn = container.MouseLeave:Connect(function()
         if TweenService then
-            local borderColor = (Theme and Theme.CurrentTheme and Theme.CurrentTheme.Border) or Color3.fromRGB(45, 40, 60)
-            TweenService:Create(cStroke, TweenInfo.new(0.15), { Color = borderColor }):Play()
+            TweenService:Create(cStroke, TweenInfo.new(0.15), { Color = Color3.fromRGB(255, 255, 255), Transparency = 0.88 }):Play()
         end
     end)
     table.insert(inputConnections, hoverLeaveConn)
@@ -517,7 +554,7 @@ Sliders.CreateSlider = Sliders.Create
 function Sliders.Inject(target, context)
     if type(target) ~= "table" then return end
     target.CreateSlider = function(self, config)
-        return Sliders:Create(self, config, context)
+        return Sliders.Create(self, config, context)
     end
     target.AddSlider = target.CreateSlider
 end
