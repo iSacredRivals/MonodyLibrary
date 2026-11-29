@@ -103,6 +103,16 @@ pcall(function()
     TabsModule = require(script.Parent.Tabs)
 end)
 
+local WidgetsModule = nil
+pcall(function()
+    WidgetsModule = require(script.Parent.Widgets)
+end)
+if not WidgetsModule then
+    pcall(function()
+        WidgetsModule = require(CoreGui:WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Components"):WaitForChild("Widgets"))
+    end)
+end
+
 local function resolveIcon(iconName, defaultFallback)
     defaultFallback = defaultFallback or "rbxassetid://98755624629571"
     if not iconName or iconName == "" then return defaultFallback end
@@ -310,17 +320,29 @@ function Window:New(config)
     WallpaperImage.BorderSizePixel = 0
     WallpaperImage.ScaleType = Enum.ScaleType.Crop
     WallpaperImage.Active = false
-    WallpaperImage.ZIndex = 0
+    WallpaperImage.ZIndex = 1
 
-    if config.Wallpaper and config.Wallpaper ~= "" then
-        local wp = tostring(config.Wallpaper)
-        if Theme and Theme.GetWallpaper then
-            local resolved = Theme.GetWallpaper(wp)
-            if resolved and resolved ~= "" then wp = resolved end
+    local function resolveWallpaper(wp)
+        if not wp or wp == "" or wp == "None" then return "" end
+        if type(wp) == "number" then return "rbxassetid://" .. tostring(wp) end
+        local str = tostring(wp)
+        if string.sub(str, 1, 13) == "rbxassetid://" or string.sub(str, 1, 11) == "rbxasset://" or string.sub(str, 1, 7) == "http://" or string.sub(str, 1, 8) == "https://" then
+            return str
         end
-        if string.match(wp, "^%d+$") then wp = "rbxassetid://" .. wp end
+        if string.match(str, "^%d+$") then
+            return "rbxassetid://" .. str
+        end
+        if Theme and Theme.GetWallpaper then
+            local resolved = Theme.GetWallpaper(str)
+            if resolved and resolved ~= "" then return resolved end
+        end
+        return str
+    end
+
+    local wp = resolveWallpaper(config.Wallpaper)
+    if wp and wp ~= "" then
         WallpaperImage.Image = wp
-        WallpaperImage.ImageTransparency = config.WallpaperTransparency or 0.40
+        WallpaperImage.ImageTransparency = (type(config.WallpaperTransparency) == "number") and config.WallpaperTransparency or 0.40
     else
         WallpaperImage.Image = ""
         WallpaperImage.ImageTransparency = 1
@@ -341,7 +363,7 @@ function Window:New(config)
     WallpaperDimOverlay.BackgroundTransparency = 0.35
     WallpaperDimOverlay.BorderSizePixel = 0
     WallpaperDimOverlay.Active = false
-    WallpaperDimOverlay.ZIndex = 1
+    WallpaperDimOverlay.ZIndex = 2
     WallpaperDimOverlay.Parent = Main
     selfInstance.WallpaperDimOverlay = WallpaperDimOverlay
 
@@ -360,17 +382,20 @@ function Window:New(config)
     Header.Parent = Main
     selfInstance.Header = Header
 
-    -- Header Logo Badge
+    -- Header Logo Badge (ScaleType.Fit ensures centered decals & icons scale properly)
+    local hasIcon = (selfInstance.Icon ~= "" and selfInstance.Icon ~= false and selfInstance.Icon ~= "None")
     local LogoBadge = Instance.new("ImageLabel")
     LogoBadge.Name = "HeaderLogo"
     LogoBadge.Size = UDim2.new(0, 22, 0, 22)
     LogoBadge.Position = UDim2.new(0, 10, 0.5, -11)
-    LogoBadge.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-    LogoBadge.BackgroundTransparency = 0
-    LogoBadge.Image = resolveIcon(selfInstance.Icon)
-    LogoBadge.ScaleType = Enum.ScaleType.Crop
+    LogoBadge.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    LogoBadge.BackgroundTransparency = 1
+    LogoBadge.Image = hasIcon and resolveIcon(selfInstance.Icon) or ""
+    LogoBadge.ScaleType = Enum.ScaleType.Fit
+    LogoBadge.ImageColor3 = Color3.fromRGB(255, 255, 255)
     LogoBadge.BorderSizePixel = 0
     LogoBadge.ZIndex = 16
+    LogoBadge.Visible = hasIcon
     LogoBadge.Parent = Header
     selfInstance.LogoBadge = LogoBadge
 
@@ -382,15 +407,15 @@ function Window:New(config)
     lStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     lStroke.Color = getAccentColor()
     lStroke.Thickness = 0.8
-    lStroke.Transparency = 0.85
+    lStroke.Transparency = hasIcon and 0.85 or 1
     lStroke.Parent = LogoBadge
     if Theme and Theme.RegisterStroke then Theme.RegisterStroke(lStroke, 0.85) end
 
     -- Title Label
     local Title = Instance.new("TextLabel")
     Title.Name = "Title"
-    Title.Position = UDim2.new(0, 36, 0, 6)
-    Title.Size = UDim2.new(0, 160, 0, 16)
+    Title.Position = hasIcon and UDim2.new(0, 36, 0, 6) or UDim2.new(0, 12, 0, 6)
+    Title.Size = hasIcon and UDim2.new(0, 160, 0, 16) or UDim2.new(0, 180, 0, 16)
     Title.BackgroundTransparency = 1
     Title.Text = selfInstance.Name
     Title.Font = Enum.Font.GothamBold
@@ -405,8 +430,8 @@ function Window:New(config)
     -- SubTitle Label
     local SubTitle = Instance.new("TextLabel")
     SubTitle.Name = "SubTitle"
-    SubTitle.Position = UDim2.new(0, 36, 0, 22)
-    SubTitle.Size = UDim2.new(0, 160, 0, 12)
+    SubTitle.Position = hasIcon and UDim2.new(0, 36, 0, 22) or UDim2.new(0, 12, 0, 22)
+    SubTitle.Size = hasIcon and UDim2.new(0, 160, 0, 12) or UDim2.new(0, 180, 0, 12)
     SubTitle.BackgroundTransparency = 1
     SubTitle.Text = selfInstance.Subtitle
     SubTitle.Font = Enum.Font.GothamMedium
@@ -659,9 +684,25 @@ end
 
 function Window:SetIcon(iconAsset)
     if self.LogoBadge then
-        self.LogoBadge.Image = resolveIcon(iconAsset, "rbxassetid://98755624629571")
+        if not iconAsset or iconAsset == "" or iconAsset == "None" or iconAsset == false then
+            self.LogoBadge.Visible = false
+            if self.TitleLabel then self.TitleLabel.Position = UDim2.new(0, 12, 0, 6) end
+            if self.SubtitleLabel then self.SubtitleLabel.Position = UDim2.new(0, 12, 0, 22) end
+        else
+            self.LogoBadge.Image = resolveIcon(iconAsset, "rbxassetid://98755624629571")
+            self.LogoBadge.Visible = true
+            if self.TitleLabel then self.TitleLabel.Position = UDim2.new(0, 36, 0, 6) end
+            if self.SubtitleLabel then self.SubtitleLabel.Position = UDim2.new(0, 36, 0, 22) end
+        end
     end
 end
+
+function Window:CreateWidget(widgetConfig)
+    if WidgetsModule and WidgetsModule.CreateWidget then
+        return WidgetsModule.CreateWidget(widgetConfig)
+    end
+end
+Window.AddWidget = Window.CreateWidget
 
 function Window:SetMinimizeIcon(iconAsset)
     if self.FloatingOpen then

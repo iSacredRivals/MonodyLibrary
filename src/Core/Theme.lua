@@ -432,16 +432,22 @@ Theme.Themes = {
 -- Background Wallpapers Catalog (High-Quality Asset IDs)
 -- -----------------------------------------------------------------------------
 Theme.Wallpapers = {
-    ["AnimeCity"] = "rbxassetid://139820186687064",
-    ["CyberNeon"] = "rbxassetid://11696860078",
-    ["StarryNight"] = "rbxassetid://12679024807",
-    ["DarkForest"] = "rbxassetid://12679028358",
-    ["Frieren"] = "rbxassetid://93891873418133",
-    ["MonodyRed"] = "rbxassetid://139820186687064",
-    ["PurpleTorii"] = "rbxassetid://11041446595",
-    ["CyberCity"] = "rbxassetid://11696745268",
-    ["DeepSpace"] = "rbxassetid://5188449834",
-    ["LiquidGlass"] = "rbxassetid://5191098772",
+    ["AnimeCity"] = "rbxassetid://103674761222554",
+    ["Anime City"] = "rbxassetid://103674761222554",
+    ["CyberNeon"] = "rbxassetid://129497751007547",
+    ["Cyber Neon"] = "rbxassetid://129497751007547",
+    ["StarryNight"] = "rbxassetid://122087867919987",
+    ["Starry Night"] = "rbxassetid://122087867919987",
+    ["DarkForest"] = "rbxassetid://127123211876541",
+    ["Dark Forest"] = "rbxassetid://127123211876541",
+    ["Frieren"] = "rbxassetid://129497751007547",
+    ["MonodyRed"] = "rbxassetid://103674761222554",
+    ["PurpleTorii"] = "rbxassetid://127123211876541",
+    ["CyberCity"] = "rbxassetid://122087867919987",
+    ["DeepSpace"] = "rbxassetid://122087867919987",
+    ["HackerRoom"] = "rbxassetid://103674761222554",
+    ["AshenOne"] = "rbxassetid://103674761222554",
+    ["LiquidGlass"] = "rbxassetid://103674761222554",
     ["None"] = ""
 }
 
@@ -516,26 +522,43 @@ function Theme.GetThemes()
 end
 
 function Theme.GetWallpaper(name)
-    if type(name) ~= "string" then
+    if not name or name == "" or name == "None" then
         return ""
     end
 
-    if string.sub(name, 1, 13) == "rbxassetid://" or string.match(name, "^%d+$") then
-        return string.match(name, "^%d+$") and ("rbxassetid://" .. name) or name
+    if type(name) == "number" then
+        return "rbxassetid://" .. tostring(name)
     end
 
-    if Theme.Wallpapers[name] then
-        return Theme.Wallpapers[name]
+    local str = tostring(name)
+    if string.sub(str, 1, 13) == "rbxassetid://" or string.sub(str, 1, 11) == "rbxasset://" or string.sub(str, 1, 7) == "http://" or string.sub(str, 1, 8) == "https://" then
+        return str
     end
 
-    local lowerName = string.lower(name)
+    if string.match(str, "^%d+$") then
+        return "rbxassetid://" .. str
+    end
+
+    if Theme.Wallpapers[str] then
+        return Theme.Wallpapers[str]
+    end
+
+    local lowerName = string.lower(str)
     for key, assetId in pairs(Theme.Wallpapers) do
         if string.lower(key) == lowerName then
             return assetId
         end
     end
 
-    return ""
+    -- Flattened key comparison (e.g., "animecity" matches "Anime City")
+    local flattened = string.gsub(lowerName, "[%-_%s]", "")
+    for key, assetId in pairs(Theme.Wallpapers) do
+        if string.gsub(string.lower(key), "[%-_%s]", "") == flattened then
+            return assetId
+        end
+    end
+
+    return str
 end
 
 function Theme.GetWallpapers()

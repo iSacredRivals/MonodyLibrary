@@ -85,7 +85,9 @@ function Labels.CreateLabel(parentTarget, textOrConfig)
     LabelInstance.__index = LabelInstance
 
     local layoutOrder = 1
-    if type(parentTarget) == "table" and parentTarget.GetNextLayoutOrder then
+    if type(textOrConfig) == "table" and (textOrConfig.LayoutOrder or textOrConfig.Order) then
+        layoutOrder = tonumber(textOrConfig.LayoutOrder or textOrConfig.Order) or 1
+    elseif type(parentTarget) == "table" and parentTarget.GetNextLayoutOrder then
         layoutOrder = parentTarget:GetNextLayoutOrder()
     elseif parent then
         layoutOrder = #parent:GetChildren() + 1
@@ -191,6 +193,11 @@ function Labels.CreateLabel(parentTarget, textOrConfig)
         end
     end
 
+    function LabelInstance:SetOrder(order)
+        local ord = tonumber(order) or 1
+        row.LayoutOrder = ord
+    end
+
     function LabelInstance:Destroy()
         if Theme and Theme.Unbind then
             Theme.Unbind(row)
@@ -232,7 +239,9 @@ function Labels.CreateParagraph(parentTarget, config)
     ParagraphInstance.__index = ParagraphInstance
 
     local layoutOrder = 1
-    if type(parentTarget) == "table" and parentTarget.GetNextLayoutOrder then
+    if type(config) == "table" and (config.LayoutOrder or config.Order) then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif type(parentTarget) == "table" and parentTarget.GetNextLayoutOrder then
         layoutOrder = parentTarget:GetNextLayoutOrder()
     elseif parent then
         layoutOrder = #parent:GetChildren() + 1
@@ -376,6 +385,11 @@ function Labels.CreateParagraph(parentTarget, config)
             Title = titleLabel.Text,
             Content = contentLabel.Text,
         }
+    end
+
+    function ParagraphInstance:SetOrder(order)
+        local ord = tonumber(order) or 1
+        card.LayoutOrder = ord
     end
 
     function ParagraphInstance:Destroy()

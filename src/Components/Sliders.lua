@@ -239,7 +239,9 @@ function Sliders.Create(selfOrParent, maybeParentOrConfig, maybeConfig)
     local currentVal = snapValue(tonumber(rawDefault) or minVal)
 
     local layoutOrder = 1
-    if type(parent) == "table" and parent.GetNextLayoutOrder then
+    if config.LayoutOrder or config.Order then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif type(parent) == "table" and parent.GetNextLayoutOrder then
         layoutOrder = parent:GetNextLayoutOrder()
     elseif parentInstance then
         layoutOrder = #parentInstance:GetChildren() + 1
@@ -558,6 +560,11 @@ function Sliders.Create(selfOrParent, maybeParentOrConfig, maybeConfig)
 
     function SliderObj:Get()
         return currentVal
+    end
+
+    function SliderObj:SetOrder(order)
+        local ord = tonumber(order) or 1
+        container.LayoutOrder = ord
     end
 
     function SliderObj:Destroy()

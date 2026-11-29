@@ -198,6 +198,13 @@ function Button:Destroy()
     self.Card = nil
 end
 
+function Button:SetOrder(order)
+    local ord = tonumber(order) or 1
+    if self.Frame then
+        self.Frame.LayoutOrder = ord
+    end
+end
+
 -- ================================================================================
 -- BUTTON CREATION FACTORY
 -- ================================================================================
@@ -249,7 +256,9 @@ function Buttons.CreateButton(cardOrTab, config)
 
     -- Automatic LayoutOrder from Card element counter
     local layoutOrder = 1
-    if cardObj and cardObj.GetNextLayoutOrder then
+    if config.LayoutOrder or config.Order then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif cardObj and cardObj.GetNextLayoutOrder then
         layoutOrder = cardObj:GetNextLayoutOrder()
     else
         layoutOrder = #parentFrame:GetChildren() + 1

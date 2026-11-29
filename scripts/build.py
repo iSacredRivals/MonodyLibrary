@@ -38,6 +38,7 @@ MODULES_ORDER = [
     ("Components/Labels.lua", "Labels"),
     ("Components/Cards.lua", "Cards"),
     ("Components/Buttons.lua", "Buttons"),
+    ("Components/Widgets.lua", "Widgets"),
     ("Components/Toggles.lua", "Toggles"),
     ("Components/Sliders.lua", "Sliders"),
     ("Components/Dropdowns.lua", "Dropdowns"),

@@ -218,7 +218,9 @@ function Colorpickers:Create(parent, config, context)
 
     -- Automatic LayoutOrder
     local layoutOrder = 1
-    if cardObj and cardObj.GetNextLayoutOrder then
+    if config.LayoutOrder or config.Order then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif cardObj and cardObj.GetNextLayoutOrder then
         layoutOrder = cardObj:GetNextLayoutOrder()
     elseif parentInstance then
         layoutOrder = #parentInstance:GetChildren() + 1
@@ -989,6 +991,11 @@ function Colorpickers:Create(parent, config, context)
         if container and container.Parent then
             container:Destroy()
         end
+    end
+
+    function ColorPickerObj:SetOrder(order)
+        local ord = tonumber(order) or 1
+        container.LayoutOrder = ord
     end
 
     return ColorPickerObj

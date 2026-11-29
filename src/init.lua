@@ -164,6 +164,12 @@ local Tabs = nil
 pcall(function() Tabs = require(script.Parent.Components.Tabs) end)
 if not Tabs then pcall(function() Tabs = require(script.Components.Tabs) end) end
 
+local Widgets = nil
+pcall(function() Widgets = require(script.Parent.Components.Widgets) end)
+if not Widgets then pcall(function() Widgets = require(script.Components.Widgets) end) end
+Monody.Widgets = Widgets
+
+
 -- -----------------------------------------------------------------------------
 -- Component Delegation Helper
 -- -----------------------------------------------------------------------------
@@ -299,6 +305,15 @@ function Monody:Prompt(config)
     end
     return nil
 end
+
+function Monody:CreateWidget(config)
+    if Widgets and Widgets.CreateWidget then
+        return Widgets.CreateWidget(config)
+    end
+    return nil
+end
+Monody.AddWidget = Monody.CreateWidget
+
 
 function Monody:SaveConfiguration(folderName, fileName)
     folderName = folderName or Monody._defaultConfigFolder

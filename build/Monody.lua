@@ -2898,16 +2898,22 @@ Theme.Themes = {
 -- Background Wallpapers Catalog (High-Quality Asset IDs)
 -- -----------------------------------------------------------------------------
 Theme.Wallpapers = {
-    ["AnimeCity"] = "rbxassetid://139820186687064",
-    ["CyberNeon"] = "rbxassetid://11696860078",
-    ["StarryNight"] = "rbxassetid://12679024807",
-    ["DarkForest"] = "rbxassetid://12679028358",
-    ["Frieren"] = "rbxassetid://93891873418133",
-    ["MonodyRed"] = "rbxassetid://139820186687064",
-    ["PurpleTorii"] = "rbxassetid://11041446595",
-    ["CyberCity"] = "rbxassetid://11696745268",
-    ["DeepSpace"] = "rbxassetid://5188449834",
-    ["LiquidGlass"] = "rbxassetid://5191098772",
+    ["AnimeCity"] = "rbxassetid://103674761222554",
+    ["Anime City"] = "rbxassetid://103674761222554",
+    ["CyberNeon"] = "rbxassetid://129497751007547",
+    ["Cyber Neon"] = "rbxassetid://129497751007547",
+    ["StarryNight"] = "rbxassetid://122087867919987",
+    ["Starry Night"] = "rbxassetid://122087867919987",
+    ["DarkForest"] = "rbxassetid://127123211876541",
+    ["Dark Forest"] = "rbxassetid://127123211876541",
+    ["Frieren"] = "rbxassetid://129497751007547",
+    ["MonodyRed"] = "rbxassetid://103674761222554",
+    ["PurpleTorii"] = "rbxassetid://127123211876541",
+    ["CyberCity"] = "rbxassetid://122087867919987",
+    ["DeepSpace"] = "rbxassetid://122087867919987",
+    ["HackerRoom"] = "rbxassetid://103674761222554",
+    ["AshenOne"] = "rbxassetid://103674761222554",
+    ["LiquidGlass"] = "rbxassetid://103674761222554",
     ["None"] = ""
 }
 
@@ -2982,26 +2988,43 @@ function Theme.GetThemes()
 end
 
 function Theme.GetWallpaper(name)
-    if type(name) ~= "string" then
+    if not name or name == "" or name == "None" then
         return ""
     end
 
-    if string.sub(name, 1, 13) == "rbxassetid://" or string.match(name, "^%d+$") then
-        return string.match(name, "^%d+$") and ("rbxassetid://" .. name) or name
+    if type(name) == "number" then
+        return "rbxassetid://" .. tostring(name)
     end
 
-    if Theme.Wallpapers[name] then
-        return Theme.Wallpapers[name]
+    local str = tostring(name)
+    if string.sub(str, 1, 13) == "rbxassetid://" or string.sub(str, 1, 11) == "rbxasset://" or string.sub(str, 1, 7) == "http://" or string.sub(str, 1, 8) == "https://" then
+        return str
     end
 
-    local lowerName = string.lower(name)
+    if string.match(str, "^%d+$") then
+        return "rbxassetid://" .. str
+    end
+
+    if Theme.Wallpapers[str] then
+        return Theme.Wallpapers[str]
+    end
+
+    local lowerName = string.lower(str)
     for key, assetId in pairs(Theme.Wallpapers) do
         if string.lower(key) == lowerName then
             return assetId
         end
     end
 
-    return ""
+    -- Flattened key comparison (e.g., "animecity" matches "Anime City")
+    local flattened = string.gsub(lowerName, "[%-_%s]", "")
+    for key, assetId in pairs(Theme.Wallpapers) do
+        if string.gsub(string.lower(key), "[%-_%s]", "") == flattened then
+            return assetId
+        end
+    end
+
+    return str
 end
 
 function Theme.GetWallpapers()
@@ -6752,7 +6775,9 @@ function Labels.CreateLabel(parentTarget, textOrConfig)
     LabelInstance.__index = LabelInstance
 
     local layoutOrder = 1
-    if type(parentTarget) == "table" and parentTarget.GetNextLayoutOrder then
+    if type(textOrConfig) == "table" and (textOrConfig.LayoutOrder or textOrConfig.Order) then
+        layoutOrder = tonumber(textOrConfig.LayoutOrder or textOrConfig.Order) or 1
+    elseif type(parentTarget) == "table" and parentTarget.GetNextLayoutOrder then
         layoutOrder = parentTarget:GetNextLayoutOrder()
     elseif parent then
         layoutOrder = #parent:GetChildren() + 1
@@ -6858,6 +6883,11 @@ function Labels.CreateLabel(parentTarget, textOrConfig)
         end
     end
 
+    function LabelInstance:SetOrder(order)
+        local ord = tonumber(order) or 1
+        row.LayoutOrder = ord
+    end
+
     function LabelInstance:Destroy()
         if Theme and Theme.Unbind then
             Theme.Unbind(row)
@@ -6899,7 +6929,9 @@ function Labels.CreateParagraph(parentTarget, config)
     ParagraphInstance.__index = ParagraphInstance
 
     local layoutOrder = 1
-    if type(parentTarget) == "table" and parentTarget.GetNextLayoutOrder then
+    if type(config) == "table" and (config.LayoutOrder or config.Order) then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif type(parentTarget) == "table" and parentTarget.GetNextLayoutOrder then
         layoutOrder = parentTarget:GetNextLayoutOrder()
     elseif parent then
         layoutOrder = #parent:GetChildren() + 1
@@ -7043,6 +7075,11 @@ function Labels.CreateParagraph(parentTarget, config)
             Title = titleLabel.Text,
             Content = contentLabel.Text,
         }
+    end
+
+    function ParagraphInstance:SetOrder(order)
+        local ord = tonumber(order) or 1
+        card.LayoutOrder = ord
     end
 
     function ParagraphInstance:Destroy()
@@ -7687,6 +7724,13 @@ function Button:Destroy()
     self.Card = nil
 end
 
+function Button:SetOrder(order)
+    local ord = tonumber(order) or 1
+    if self.Frame then
+        self.Frame.LayoutOrder = ord
+    end
+end
+
 -- ================================================================================
 -- BUTTON CREATION FACTORY
 -- ================================================================================
@@ -7738,7 +7782,9 @@ function Buttons.CreateButton(cardOrTab, config)
 
     -- Automatic LayoutOrder from Card element counter
     local layoutOrder = 1
-    if cardObj and cardObj.GetNextLayoutOrder then
+    if config.LayoutOrder or config.Order then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif cardObj and cardObj.GetNextLayoutOrder then
         layoutOrder = cardObj:GetNextLayoutOrder()
     else
         layoutOrder = #parentFrame:GetChildren() + 1
@@ -7948,6 +7994,355 @@ end
 __MODULES__["Components/Buttons.lua"] = __MODULES__["Buttons"]
 
 -- ============================================================
+-- MODULE: Widgets (Components/Widgets.lua)
+-- ============================================================
+__MODULES__["Widgets"] = function()
+--[[
+    MonodyLibrary - Floating HUD Widgets Component
+    Darling X Luxury Glass Edition
+    Features:
+      - Draggable on-screen capsule widgets for quick toggle access
+      - 6-pixel drag threshold distinguishing tap/click from drag
+      - Two-way real-time synchronization with UI toggles & flags
+      - Pure white neon glass styling matching Monody aesthetic
+      - Viewport boundary clamping for PC and mobile touch
+      - Strictly zero emojis, 100% English
+]]
+
+local Widgets = {}
+Widgets.__index = Widgets
+
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+
+local Services = nil
+pcall(function()
+    Services = require(script.Parent.Parent.Core.Services)
+end)
+if not Services then
+    pcall(function()
+        Services = require(CoreGui:WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Core"):WaitForChild("Services"))
+    end)
+end
+if Services then
+    TweenService = Services.TweenService or TweenService
+    UserInputService = Services.UserInputService or UserInputService
+end
+
+local Theme = nil
+pcall(function()
+    Theme = require(script.Parent.Parent.Core.Theme)
+end)
+if not Theme then
+    pcall(function()
+        Theme = require(CoreGui:WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Core"):WaitForChild("Theme"))
+    end)
+end
+
+local Icons = nil
+pcall(function()
+    Icons = require(script.Parent.Parent.Core.Icons)
+end)
+
+local function getAccentColor()
+    if Theme and Theme.GetAccent then return Theme.GetAccent() end
+    if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
+    return Color3.fromRGB(255, 255, 255)
+end
+
+local function safeParent(gui)
+    if Services and Services.SafeParentGui then
+        return Services.SafeParentGui(gui)
+    end
+    if gethui then
+        local ok, h = pcall(gethui)
+        if ok and h then
+            gui.Parent = h
+            return h
+        end
+    end
+    local lp = Players.LocalPlayer
+    if lp then
+        local pg = lp:FindFirstChildOfClass("PlayerGui") or lp:FindFirstChild("PlayerGui")
+        if pg then
+            gui.Parent = pg
+            return pg
+        end
+    end
+    pcall(function() gui.Parent = CoreGui end)
+    return gui.Parent
+end
+
+local widgetScreenGui = nil
+local function getWidgetGui()
+    if widgetScreenGui and widgetScreenGui.Parent then
+        return widgetScreenGui
+    end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "Monody_WidgetGui"
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 10005
+    gui.IgnoreGuiInset = true
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    safeParent(gui)
+    widgetScreenGui = gui
+    return gui
+end
+
+Widgets.ActiveWidgets = {}
+Widgets.WidgetCount = 0
+
+function Widgets.CreateWidget(config)
+    config = config or {}
+    local gui = getWidgetGui()
+    Widgets.WidgetCount = Widgets.WidgetCount + 1
+    local widgetIndex = Widgets.WidgetCount
+
+    local titleText = config.Title or config.Name or ("Widget " .. tostring(widgetIndex))
+    local state = (config.CurrentValue == true or config.State == true or config.Default == true)
+    local callback = config.Callback or function() end
+    local accent = config.Accent or getAccentColor()
+
+    -- Calculate staggered initial position on screen
+    local defaultYOffset = 180 + ((widgetIndex - 1) * 36)
+    local initialPos = config.Position or UDim2.new(0, 16, 0, defaultYOffset)
+
+    -- Main Floating Widget Frame
+    local widgetFrame = Instance.new("Frame")
+    widgetFrame.Name = "MonodyWidget_" .. string.gsub(titleText, "[^%w_]+", "_")
+    widgetFrame.Size = config.Size or UDim2.new(0, 138, 0, 30)
+    widgetFrame.Position = initialPos
+    widgetFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+    widgetFrame.BackgroundTransparency = 0.35
+    widgetFrame.BorderSizePixel = 0
+    widgetFrame.Active = true
+    widgetFrame.Selectable = true
+    widgetFrame.ZIndex = 50
+    widgetFrame.Parent = gui
+
+    local wCorner = Instance.new("UICorner")
+    wCorner.CornerRadius = UDim.new(0, 15)
+    wCorner.Parent = widgetFrame
+
+    local wStroke = Instance.new("UIStroke")
+    wStroke.Name = "WidgetStroke"
+    wStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    wStroke.Color = Color3.fromRGB(255, 255, 255)
+    wStroke.Thickness = 0.8
+    wStroke.Transparency = 0.75
+    wStroke.Parent = widgetFrame
+
+    -- Inner Glow Accent
+    local glowBar = Instance.new("Frame")
+    glowBar.Name = "GlowBar"
+    glowBar.Size = UDim2.new(0, 3, 0, 14)
+    glowBar.Position = UDim2.new(0, 6, 0.5, -7)
+    glowBar.BackgroundColor3 = state and accent or Color3.fromRGB(120, 120, 130)
+    glowBar.BackgroundTransparency = state and 0.10 or 0.60
+    glowBar.BorderSizePixel = 0
+    glowBar.ZIndex = 51
+    glowBar.Parent = widgetFrame
+
+    local glowCorner = Instance.new("UICorner")
+    glowCorner.CornerRadius = UDim.new(1, 0)
+    glowCorner.Parent = glowBar
+
+    -- Title Label
+    local titleLbl = Instance.new("TextLabel")
+    titleLbl.Name = "WidgetTitle"
+    titleLbl.Size = UDim2.new(1, -48, 1, 0)
+    titleLbl.Position = UDim2.new(0, 14, 0, 0)
+    titleLbl.BackgroundTransparency = 1
+    titleLbl.BorderSizePixel = 0
+    titleLbl.Text = titleText
+    titleLbl.Font = Enum.Font.GothamBold
+    titleLbl.TextSize = 9.5
+    titleLbl.TextColor3 = state and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(190, 190, 200)
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+    titleLbl.ZIndex = 51
+    titleLbl.Parent = widgetFrame
+
+    -- Mini Switch Capsule Track (26x14)
+    local switch = Instance.new("Frame")
+    switch.Name = "WidgetSwitch"
+    switch.Size = UDim2.new(0, 26, 0, 14)
+    switch.Position = UDim2.new(1, -32, 0.5, -7)
+    switch.BackgroundColor3 = state and accent or Color3.fromRGB(38, 38, 44)
+    switch.BackgroundTransparency = state and 0.10 or 0.50
+    switch.BorderSizePixel = 0
+    switch.ZIndex = 51
+    switch.Parent = widgetFrame
+
+    local swCorner = Instance.new("UICorner")
+    swCorner.CornerRadius = UDim.new(1, 0)
+    swCorner.Parent = switch
+
+    local swStroke = Instance.new("UIStroke")
+    swStroke.Name = "SwitchStroke"
+    swStroke.Thickness = 0.8
+    swStroke.Color = state and accent or Color3.fromRGB(255, 255, 255)
+    swStroke.Transparency = state and 0.30 or 0.85
+    swStroke.Parent = switch
+
+    -- Mini Knob (10x10)
+    local knob = Instance.new("Frame")
+    knob.Name = "Knob"
+    knob.Size = UDim2.new(0, 10, 0, 10)
+    knob.Position = state and UDim2.new(1, -12, 0.5, -5) or UDim2.new(0, 2, 0.5, -5)
+    knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    knob.BorderSizePixel = 0
+    knob.ZIndex = 52
+    knob.Parent = switch
+
+    local knCorner = Instance.new("UICorner")
+    knCorner.CornerRadius = UDim.new(1, 0)
+    knCorner.Parent = knob
+
+    local tweenInfo = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+    local WidgetObj = {}
+    WidgetObj.__index = WidgetObj
+
+    local function updateVisuals()
+        local curAccent = getAccentColor()
+        TweenService:Create(switch, tweenInfo, {
+            BackgroundColor3 = state and curAccent or Color3.fromRGB(38, 38, 44),
+            BackgroundTransparency = state and 0.10 or 0.50
+        }):Play()
+
+        TweenService:Create(swStroke, tweenInfo, {
+            Color = state and curAccent or Color3.fromRGB(255, 255, 255),
+            Transparency = state and 0.30 or 0.85
+        }):Play()
+
+        TweenService:Create(knob, tweenInfo, {
+            Position = state and UDim2.new(1, -12, 0.5, -5) or UDim2.new(0, 2, 0.5, -5)
+        }):Play()
+
+        TweenService:Create(glowBar, tweenInfo, {
+            BackgroundColor3 = state and curAccent or Color3.fromRGB(120, 120, 130),
+            BackgroundTransparency = state and 0.10 or 0.60
+        }):Play()
+
+        titleLbl.TextColor3 = state and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(190, 190, 200)
+    end
+
+    function WidgetObj:SetState(newState, suppressCallback)
+        state = (newState == true)
+        WidgetObj.State = state
+        WidgetObj.CurrentValue = state
+        updateVisuals()
+        if not suppressCallback and callback then
+            pcall(callback, state)
+        end
+    end
+
+    function WidgetObj:Toggle()
+        WidgetObj:SetState(not state, false)
+    end
+
+    function WidgetObj:SetVisible(vis)
+        widgetFrame.Visible = (vis == true)
+    end
+
+    function WidgetObj:SetTitle(newTitle)
+        titleText = tostring(newTitle or "")
+        titleLbl.Text = titleText
+    end
+
+    function WidgetObj:Destroy()
+        table.remove(Widgets.ActiveWidgets, table.find(Widgets.ActiveWidgets, WidgetObj) or 0)
+        if widgetFrame and widgetFrame.Parent then
+            widgetFrame:Destroy()
+        end
+    end
+
+    -- Dragging Logic with 6-pixel threshold distinguishing drag from click
+    local dragging = false
+    local dragStart = nil
+    local startPos = nil
+    local isDrag = false
+    local lastClickTime = 0
+    local moveConn = nil
+    local endConn = nil
+
+    local function cleanupDrag()
+        if moveConn then moveConn:Disconnect(); moveConn = nil end
+        if endConn then endConn:Disconnect(); endConn = nil end
+        dragging = false
+    end
+
+    widgetFrame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            cleanupDrag()
+            dragging = true
+            isDrag = false
+            dragStart = input.Position
+            startPos = widgetFrame.Position
+
+            moveConn = UserInputService.InputChanged:Connect(function(moveInput)
+                if dragging and (moveInput.UserInputType == Enum.UserInputType.MouseMovement or moveInput.UserInputType == Enum.UserInputType.Touch) then
+                    local delta = moveInput.Position - dragStart
+                    if delta.Magnitude > 6 then
+                        isDrag = true
+                    end
+                    if isDrag and startPos then
+                        local camera = workspace.CurrentCamera
+                        local vp = camera and camera.ViewportSize or Vector2.new(1920, 1080)
+                        local targetX = math.clamp(startPos.X.Offset + delta.X, 4, vp.X - widgetFrame.AbsoluteSize.X - 4)
+                        local targetY = math.clamp(startPos.Y.Offset + delta.Y, 24, vp.Y - widgetFrame.AbsoluteSize.Y - 4)
+                        widgetFrame.Position = UDim2.new(0, targetX, 0, targetY)
+                    end
+                end
+            end)
+
+            endConn = UserInputService.InputEnded:Connect(function(endInput)
+                if endInput.UserInputType == Enum.UserInputType.MouseButton1 or endInput.UserInputType == Enum.UserInputType.Touch then
+                    cleanupDrag()
+                    if not isDrag then
+                        local now = os.clock()
+                        if now - lastClickTime > 0.15 then
+                            lastClickTime = now
+                            WidgetObj:Toggle()
+                        end
+                    end
+                end
+            end)
+        end
+    end)
+
+    -- Hover effect
+    widgetFrame.MouseEnter:Connect(function()
+        TweenService:Create(wStroke, TweenInfo.new(0.15), {
+            Color = getAccentColor(),
+            Transparency = 0.40
+        }):Play()
+    end)
+    widgetFrame.MouseLeave:Connect(function()
+        TweenService:Create(wStroke, TweenInfo.new(0.15), {
+            Color = Color3.fromRGB(255, 255, 255),
+            Transparency = 0.75
+        }):Play()
+    end)
+
+    WidgetObj.Frame = widgetFrame
+    WidgetObj.State = state
+    WidgetObj.CurrentValue = state
+    WidgetObj.Instance = widgetFrame
+
+    table.insert(Widgets.ActiveWidgets, WidgetObj)
+    return WidgetObj
+end
+
+Widgets.New = Widgets.CreateWidget
+
+return Widgets
+end
+__MODULES__["Components/Widgets.lua"] = __MODULES__["Widgets"]
+
+-- ============================================================
 -- MODULE: Toggles (Components/Toggles.lua)
 -- ============================================================
 __MODULES__["Toggles"] = function()
@@ -8007,6 +8402,16 @@ pcall(function()
     CardsModule = require(script.Parent.Cards)
 end)
 
+local Widgets = nil
+pcall(function()
+    Widgets = require(script.Parent.Widgets)
+end)
+if not Widgets then
+    pcall(function()
+        Widgets = require(CoreGui:WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Components"):WaitForChild("Widgets"))
+    end)
+end
+
 local function getAccentColor()
     if Theme and Theme.GetAccent then return Theme.GetAccent() end
     if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
@@ -8043,7 +8448,9 @@ function Toggles.CreateToggle(selfOrParent, maybeParentOrConfig, maybeConfig)
     local accent = getAccentColor()
 
     local layoutOrder = 1
-    if type(selfOrParent) == "table" and selfOrParent.GetNextLayoutOrder then
+    if config.LayoutOrder or config.Order then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif type(selfOrParent) == "table" and selfOrParent.GetNextLayoutOrder then
         layoutOrder = selfOrParent:GetNextLayoutOrder()
     elseif parentContainer and typeof(parentContainer) == "Instance" then
         layoutOrder = #parentContainer:GetChildren() + 1
@@ -8158,6 +8565,8 @@ function Toggles.CreateToggle(selfOrParent, maybeParentOrConfig, maybeConfig)
     -- 5. Animated Transitions
     local tweenInfo = TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
     local ToggleObj = nil
+    local widgetObj = nil
+
     local function setState(nextState, suppressCallback)
         state = (nextState == true)
         if ToggleObj then
@@ -8181,12 +8590,44 @@ function Toggles.CreateToggle(selfOrParent, maybeParentOrConfig, maybeConfig)
             Position = state and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6)
         }):Play()
 
+        if widgetObj then
+            widgetObj:SetState(state, true)
+            if config.WidgetOnlyActive then
+                widgetObj:SetVisible(state)
+            end
+        end
+
         if flag and Flags and Flags.SetFlag then
             Flags.SetFlag(flag, state)
         end
 
         if not suppressCallback and callback then
             pcall(callback, state)
+        end
+    end
+
+    local function ensureWidget(opts)
+        if widgetObj then return widgetObj end
+        if not Widgets or not Widgets.CreateWidget then return nil end
+        opts = opts or {}
+        widgetObj = Widgets.CreateWidget({
+            Title = opts.Title or config.WidgetTitle or titleText,
+            CurrentValue = state,
+            Position = opts.Position or config.WidgetPosition,
+            Callback = function(wState)
+                setState(wState, false)
+            end
+        })
+        if ToggleObj then
+            ToggleObj.Widget = widgetObj
+        end
+        return widgetObj
+    end
+
+    if config.Widget or config.FloatingWidget or config.ShowWidget then
+        ensureWidget()
+        if config.WidgetOnlyActive then
+            widgetObj:SetVisible(state)
         end
     end
 
@@ -8227,6 +8668,7 @@ function Toggles.CreateToggle(selfOrParent, maybeParentOrConfig, maybeConfig)
         State = state,
         Value = state,
         CurrentValue = state,
+        Widget = widgetObj,
         Get = function() return state end,
         Set = function(selfOrVal, maybeVal)
             local targetVal = maybeVal
@@ -8237,6 +8679,34 @@ function Toggles.CreateToggle(selfOrParent, maybeParentOrConfig, maybeConfig)
             local targetVal = maybeVal
             if targetVal == nil then targetVal = selfOrVal end
             setState(targetVal, false)
+        end,
+        CreateWidget = function(self, opts)
+            return ensureWidget(opts)
+        end,
+        SetWidget = function(selfOrVal, maybeVal)
+            local enable = (maybeVal ~= nil) and maybeVal or selfOrVal
+            if enable then
+                local w = ensureWidget()
+                if w then w:SetVisible(true) end
+            elseif widgetObj then
+                widgetObj:SetVisible(false)
+            end
+        end,
+        SetWidgetVisible = function(selfOrVal, maybeVal)
+            local vis = (maybeVal ~= nil) and maybeVal or selfOrVal
+            if widgetObj then
+                widgetObj:SetVisible(vis == true)
+            elseif vis then
+                local w = ensureWidget()
+                if w then w:SetVisible(true) end
+            end
+        end,
+        SetOrder = function(selfOrVal, maybeVal)
+            local ord = tonumber((maybeVal ~= nil) and maybeVal or selfOrVal) or 1
+            row.LayoutOrder = ord
+            if CardsModule and CardsModule.UpdateCardGeometry and parentContainer and parentContainer.Parent then
+                CardsModule.UpdateCardGeometry(parentContainer)
+            end
         end
     }
 
@@ -8494,7 +8964,9 @@ function Sliders.Create(selfOrParent, maybeParentOrConfig, maybeConfig)
     local currentVal = snapValue(tonumber(rawDefault) or minVal)
 
     local layoutOrder = 1
-    if type(parent) == "table" and parent.GetNextLayoutOrder then
+    if config.LayoutOrder or config.Order then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif type(parent) == "table" and parent.GetNextLayoutOrder then
         layoutOrder = parent:GetNextLayoutOrder()
     elseif parentInstance then
         layoutOrder = #parentInstance:GetChildren() + 1
@@ -8815,6 +9287,11 @@ function Sliders.Create(selfOrParent, maybeParentOrConfig, maybeConfig)
         return currentVal
     end
 
+    function SliderObj:SetOrder(order)
+        local ord = tonumber(order) or 1
+        container.LayoutOrder = ord
+    end
+
     function SliderObj:Destroy()
         for _, conn in ipairs(inputConnections) do
             if conn and conn.Disconnect then
@@ -9103,7 +9580,9 @@ function Dropdowns.CreateDropdown(selfOrParent, maybeParentOrConfig, maybeConfig
 
     -- LayoutOrder
     local layoutOrder = 1
-    if cardObj and cardObj.GetNextLayoutOrder then
+    if config.LayoutOrder or config.Order then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif cardObj and cardObj.GetNextLayoutOrder then
         layoutOrder = cardObj:GetNextLayoutOrder()
     elseif typeof(containerParent) == "Instance" then
         layoutOrder = #containerParent:GetChildren() + 1
@@ -9784,6 +10263,11 @@ function Dropdowns.CreateDropdown(selfOrParent, maybeParentOrConfig, maybeConfig
         closeMenu()
     end
 
+    function DropdownObject:SetOrder(order)
+        local ord = tonumber(order) or 1
+        row.LayoutOrder = ord
+    end
+
     function DropdownObject:Destroy()
         closeMenu()
         pcall(function() floatingMenu:Destroy() end)
@@ -10025,7 +10509,9 @@ function Inputs.CreateInput(selfOrParent, maybeParentOrConfig, maybeConfig)
 
     -- LayoutOrder
     local layoutOrder = 1
-    if cardObj and cardObj.GetNextLayoutOrder then
+    if config.LayoutOrder or config.Order then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif cardObj and cardObj.GetNextLayoutOrder then
         layoutOrder = cardObj:GetNextLayoutOrder()
     elseif typeof(containerParent) == "Instance" then
         layoutOrder = #containerParent:GetChildren() + 1
@@ -10238,6 +10724,11 @@ function Inputs.CreateInput(selfOrParent, maybeParentOrConfig, maybeConfig)
         InputObject.CurrentValue = ""
         InputObject.Value = ""
         setFlag(flag, "")
+    end
+
+    function InputObject:SetOrder(order)
+        local ord = tonumber(order) or 1
+        row.LayoutOrder = ord
     end
 
     function InputObject:Destroy()
@@ -10522,7 +11013,9 @@ function Keybinds.CreateKeybind(selfOrParent, maybeParentOrConfig, maybeConfig)
 
     -- LayoutOrder
     local layoutOrder = 1
-    if cardObj and cardObj.GetNextLayoutOrder then
+    if config.LayoutOrder or config.Order then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif cardObj and cardObj.GetNextLayoutOrder then
         layoutOrder = cardObj:GetNextLayoutOrder()
     elseif typeof(containerParent) == "Instance" then
         layoutOrder = #containerParent:GetChildren() + 1
@@ -10783,6 +11276,11 @@ function Keybinds.CreateKeybind(selfOrParent, maybeParentOrConfig, maybeConfig)
 
     function KeybindObject:Get()
         return curKey
+    end
+
+    function KeybindObject:SetOrder(order)
+        local ord = tonumber(order) or 1
+        row.LayoutOrder = ord
     end
 
     function KeybindObject:Destroy()
@@ -11052,7 +11550,9 @@ function Colorpickers:Create(parent, config, context)
 
     -- Automatic LayoutOrder
     local layoutOrder = 1
-    if cardObj and cardObj.GetNextLayoutOrder then
+    if config.LayoutOrder or config.Order then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif cardObj and cardObj.GetNextLayoutOrder then
         layoutOrder = cardObj:GetNextLayoutOrder()
     elseif parentInstance then
         layoutOrder = #parentInstance:GetChildren() + 1
@@ -11823,6 +12323,11 @@ function Colorpickers:Create(parent, config, context)
         if container and container.Parent then
             container:Destroy()
         end
+    end
+
+    function ColorPickerObj:SetOrder(order)
+        local ord = tonumber(order) or 1
+        container.LayoutOrder = ord
     end
 
     return ColorPickerObj
@@ -12648,6 +13153,16 @@ pcall(function()
     TabsModule = require(script.Parent.Tabs)
 end)
 
+local WidgetsModule = nil
+pcall(function()
+    WidgetsModule = require(script.Parent.Widgets)
+end)
+if not WidgetsModule then
+    pcall(function()
+        WidgetsModule = require(CoreGui:WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Components"):WaitForChild("Widgets"))
+    end)
+end
+
 local function resolveIcon(iconName, defaultFallback)
     defaultFallback = defaultFallback or "rbxassetid://98755624629571"
     if not iconName or iconName == "" then return defaultFallback end
@@ -12855,17 +13370,29 @@ function Window:New(config)
     WallpaperImage.BorderSizePixel = 0
     WallpaperImage.ScaleType = Enum.ScaleType.Crop
     WallpaperImage.Active = false
-    WallpaperImage.ZIndex = 0
+    WallpaperImage.ZIndex = 1
 
-    if config.Wallpaper and config.Wallpaper ~= "" then
-        local wp = tostring(config.Wallpaper)
-        if Theme and Theme.GetWallpaper then
-            local resolved = Theme.GetWallpaper(wp)
-            if resolved and resolved ~= "" then wp = resolved end
+    local function resolveWallpaper(wp)
+        if not wp or wp == "" or wp == "None" then return "" end
+        if type(wp) == "number" then return "rbxassetid://" .. tostring(wp) end
+        local str = tostring(wp)
+        if string.sub(str, 1, 13) == "rbxassetid://" or string.sub(str, 1, 11) == "rbxasset://" or string.sub(str, 1, 7) == "http://" or string.sub(str, 1, 8) == "https://" then
+            return str
         end
-        if string.match(wp, "^%d+$") then wp = "rbxassetid://" .. wp end
+        if string.match(str, "^%d+$") then
+            return "rbxassetid://" .. str
+        end
+        if Theme and Theme.GetWallpaper then
+            local resolved = Theme.GetWallpaper(str)
+            if resolved and resolved ~= "" then return resolved end
+        end
+        return str
+    end
+
+    local wp = resolveWallpaper(config.Wallpaper)
+    if wp and wp ~= "" then
         WallpaperImage.Image = wp
-        WallpaperImage.ImageTransparency = config.WallpaperTransparency or 0.40
+        WallpaperImage.ImageTransparency = (type(config.WallpaperTransparency) == "number") and config.WallpaperTransparency or 0.40
     else
         WallpaperImage.Image = ""
         WallpaperImage.ImageTransparency = 1
@@ -12886,7 +13413,7 @@ function Window:New(config)
     WallpaperDimOverlay.BackgroundTransparency = 0.35
     WallpaperDimOverlay.BorderSizePixel = 0
     WallpaperDimOverlay.Active = false
-    WallpaperDimOverlay.ZIndex = 1
+    WallpaperDimOverlay.ZIndex = 2
     WallpaperDimOverlay.Parent = Main
     selfInstance.WallpaperDimOverlay = WallpaperDimOverlay
 
@@ -12905,17 +13432,20 @@ function Window:New(config)
     Header.Parent = Main
     selfInstance.Header = Header
 
-    -- Header Logo Badge
+    -- Header Logo Badge (ScaleType.Fit ensures centered decals & icons scale properly)
+    local hasIcon = (selfInstance.Icon ~= "" and selfInstance.Icon ~= false and selfInstance.Icon ~= "None")
     local LogoBadge = Instance.new("ImageLabel")
     LogoBadge.Name = "HeaderLogo"
     LogoBadge.Size = UDim2.new(0, 22, 0, 22)
     LogoBadge.Position = UDim2.new(0, 10, 0.5, -11)
-    LogoBadge.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-    LogoBadge.BackgroundTransparency = 0
-    LogoBadge.Image = resolveIcon(selfInstance.Icon)
-    LogoBadge.ScaleType = Enum.ScaleType.Crop
+    LogoBadge.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    LogoBadge.BackgroundTransparency = 1
+    LogoBadge.Image = hasIcon and resolveIcon(selfInstance.Icon) or ""
+    LogoBadge.ScaleType = Enum.ScaleType.Fit
+    LogoBadge.ImageColor3 = Color3.fromRGB(255, 255, 255)
     LogoBadge.BorderSizePixel = 0
     LogoBadge.ZIndex = 16
+    LogoBadge.Visible = hasIcon
     LogoBadge.Parent = Header
     selfInstance.LogoBadge = LogoBadge
 
@@ -12927,15 +13457,15 @@ function Window:New(config)
     lStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     lStroke.Color = getAccentColor()
     lStroke.Thickness = 0.8
-    lStroke.Transparency = 0.85
+    lStroke.Transparency = hasIcon and 0.85 or 1
     lStroke.Parent = LogoBadge
     if Theme and Theme.RegisterStroke then Theme.RegisterStroke(lStroke, 0.85) end
 
     -- Title Label
     local Title = Instance.new("TextLabel")
     Title.Name = "Title"
-    Title.Position = UDim2.new(0, 36, 0, 6)
-    Title.Size = UDim2.new(0, 160, 0, 16)
+    Title.Position = hasIcon and UDim2.new(0, 36, 0, 6) or UDim2.new(0, 12, 0, 6)
+    Title.Size = hasIcon and UDim2.new(0, 160, 0, 16) or UDim2.new(0, 180, 0, 16)
     Title.BackgroundTransparency = 1
     Title.Text = selfInstance.Name
     Title.Font = Enum.Font.GothamBold
@@ -12950,8 +13480,8 @@ function Window:New(config)
     -- SubTitle Label
     local SubTitle = Instance.new("TextLabel")
     SubTitle.Name = "SubTitle"
-    SubTitle.Position = UDim2.new(0, 36, 0, 22)
-    SubTitle.Size = UDim2.new(0, 160, 0, 12)
+    SubTitle.Position = hasIcon and UDim2.new(0, 36, 0, 22) or UDim2.new(0, 12, 0, 22)
+    SubTitle.Size = hasIcon and UDim2.new(0, 160, 0, 12) or UDim2.new(0, 180, 0, 12)
     SubTitle.BackgroundTransparency = 1
     SubTitle.Text = selfInstance.Subtitle
     SubTitle.Font = Enum.Font.GothamMedium
@@ -13204,9 +13734,25 @@ end
 
 function Window:SetIcon(iconAsset)
     if self.LogoBadge then
-        self.LogoBadge.Image = resolveIcon(iconAsset, "rbxassetid://98755624629571")
+        if not iconAsset or iconAsset == "" or iconAsset == "None" or iconAsset == false then
+            self.LogoBadge.Visible = false
+            if self.TitleLabel then self.TitleLabel.Position = UDim2.new(0, 12, 0, 6) end
+            if self.SubtitleLabel then self.SubtitleLabel.Position = UDim2.new(0, 12, 0, 22) end
+        else
+            self.LogoBadge.Image = resolveIcon(iconAsset, "rbxassetid://98755624629571")
+            self.LogoBadge.Visible = true
+            if self.TitleLabel then self.TitleLabel.Position = UDim2.new(0, 36, 0, 6) end
+            if self.SubtitleLabel then self.SubtitleLabel.Position = UDim2.new(0, 36, 0, 22) end
+        end
     end
 end
+
+function Window:CreateWidget(widgetConfig)
+    if WidgetsModule and WidgetsModule.CreateWidget then
+        return WidgetsModule.CreateWidget(widgetConfig)
+    end
+end
+Window.AddWidget = Window.CreateWidget
 
 function Window:SetMinimizeIcon(iconAsset)
     if self.FloatingOpen then
@@ -13507,6 +14053,12 @@ local Tabs = nil
 pcall(function() Tabs = require(script.Parent.Components.Tabs) end)
 if not Tabs then pcall(function() Tabs = require(script.Components.Tabs) end) end
 
+local Widgets = nil
+pcall(function() Widgets = require(script.Parent.Components.Widgets) end)
+if not Widgets then pcall(function() Widgets = require(script.Components.Widgets) end) end
+Monody.Widgets = Widgets
+
+
 -- -----------------------------------------------------------------------------
 -- Component Delegation Helper
 -- -----------------------------------------------------------------------------
@@ -13642,6 +14194,15 @@ function Monody:Prompt(config)
     end
     return nil
 end
+
+function Monody:CreateWidget(config)
+    if Widgets and Widgets.CreateWidget then
+        return Widgets.CreateWidget(config)
+    end
+    return nil
+end
+Monody.AddWidget = Monody.CreateWidget
+
 
 function Monody:SaveConfiguration(folderName, fileName)
     folderName = folderName or Monody._defaultConfigFolder

@@ -240,7 +240,9 @@ function Dropdowns.CreateDropdown(selfOrParent, maybeParentOrConfig, maybeConfig
 
     -- LayoutOrder
     local layoutOrder = 1
-    if cardObj and cardObj.GetNextLayoutOrder then
+    if config.LayoutOrder or config.Order then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif cardObj and cardObj.GetNextLayoutOrder then
         layoutOrder = cardObj:GetNextLayoutOrder()
     elseif typeof(containerParent) == "Instance" then
         layoutOrder = #containerParent:GetChildren() + 1
@@ -919,6 +921,11 @@ function Dropdowns.CreateDropdown(selfOrParent, maybeParentOrConfig, maybeConfig
 
     function DropdownObject:Close()
         closeMenu()
+    end
+
+    function DropdownObject:SetOrder(order)
+        local ord = tonumber(order) or 1
+        row.LayoutOrder = ord
     end
 
     function DropdownObject:Destroy()

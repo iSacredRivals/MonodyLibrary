@@ -54,6 +54,16 @@ pcall(function()
     CardsModule = require(script.Parent.Cards)
 end)
 
+local Widgets = nil
+pcall(function()
+    Widgets = require(script.Parent.Widgets)
+end)
+if not Widgets then
+    pcall(function()
+        Widgets = require(CoreGui:WaitForChild("MonodyLibrary", 2):WaitForChild("src"):WaitForChild("Components"):WaitForChild("Widgets"))
+    end)
+end
+
 local function getAccentColor()
     if Theme and Theme.GetAccent then return Theme.GetAccent() end
     if Theme and Theme.CurrentTheme and Theme.CurrentTheme.Accent then return Theme.CurrentTheme.Accent end
@@ -90,7 +100,9 @@ function Toggles.CreateToggle(selfOrParent, maybeParentOrConfig, maybeConfig)
     local accent = getAccentColor()
 
     local layoutOrder = 1
-    if type(selfOrParent) == "table" and selfOrParent.GetNextLayoutOrder then
+    if config.LayoutOrder or config.Order then
+        layoutOrder = tonumber(config.LayoutOrder or config.Order) or 1
+    elseif type(selfOrParent) == "table" and selfOrParent.GetNextLayoutOrder then
         layoutOrder = selfOrParent:GetNextLayoutOrder()
     elseif parentContainer and typeof(parentContainer) == "Instance" then
         layoutOrder = #parentContainer:GetChildren() + 1
@@ -205,6 +217,8 @@ function Toggles.CreateToggle(selfOrParent, maybeParentOrConfig, maybeConfig)
     -- 5. Animated Transitions
     local tweenInfo = TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
     local ToggleObj = nil
+    local widgetObj = nil
+
     local function setState(nextState, suppressCallback)
         state = (nextState == true)
         if ToggleObj then
@@ -228,12 +242,44 @@ function Toggles.CreateToggle(selfOrParent, maybeParentOrConfig, maybeConfig)
             Position = state and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6)
         }):Play()
 
+        if widgetObj then
+            widgetObj:SetState(state, true)
+            if config.WidgetOnlyActive then
+                widgetObj:SetVisible(state)
+            end
+        end
+
         if flag and Flags and Flags.SetFlag then
             Flags.SetFlag(flag, state)
         end
 
         if not suppressCallback and callback then
             pcall(callback, state)
+        end
+    end
+
+    local function ensureWidget(opts)
+        if widgetObj then return widgetObj end
+        if not Widgets or not Widgets.CreateWidget then return nil end
+        opts = opts or {}
+        widgetObj = Widgets.CreateWidget({
+            Title = opts.Title or config.WidgetTitle or titleText,
+            CurrentValue = state,
+            Position = opts.Position or config.WidgetPosition,
+            Callback = function(wState)
+                setState(wState, false)
+            end
+        })
+        if ToggleObj then
+            ToggleObj.Widget = widgetObj
+        end
+        return widgetObj
+    end
+
+    if config.Widget or config.FloatingWidget or config.ShowWidget then
+        ensureWidget()
+        if config.WidgetOnlyActive then
+            widgetObj:SetVisible(state)
         end
     end
 
@@ -274,6 +320,7 @@ function Toggles.CreateToggle(selfOrParent, maybeParentOrConfig, maybeConfig)
         State = state,
         Value = state,
         CurrentValue = state,
+        Widget = widgetObj,
         Get = function() return state end,
         Set = function(selfOrVal, maybeVal)
             local targetVal = maybeVal
@@ -284,6 +331,34 @@ function Toggles.CreateToggle(selfOrParent, maybeParentOrConfig, maybeConfig)
             local targetVal = maybeVal
             if targetVal == nil then targetVal = selfOrVal end
             setState(targetVal, false)
+        end,
+        CreateWidget = function(self, opts)
+            return ensureWidget(opts)
+        end,
+        SetWidget = function(selfOrVal, maybeVal)
+            local enable = (maybeVal ~= nil) and maybeVal or selfOrVal
+            if enable then
+                local w = ensureWidget()
+                if w then w:SetVisible(true) end
+            elseif widgetObj then
+                widgetObj:SetVisible(false)
+            end
+        end,
+        SetWidgetVisible = function(selfOrVal, maybeVal)
+            local vis = (maybeVal ~= nil) and maybeVal or selfOrVal
+            if widgetObj then
+                widgetObj:SetVisible(vis == true)
+            elseif vis then
+                local w = ensureWidget()
+                if w then w:SetVisible(true) end
+            end
+        end,
+        SetOrder = function(selfOrVal, maybeVal)
+            local ord = tonumber((maybeVal ~= nil) and maybeVal or selfOrVal) or 1
+            row.LayoutOrder = ord
+            if CardsModule and CardsModule.UpdateCardGeometry and parentContainer and parentContainer.Parent then
+                CardsModule.UpdateCardGeometry(parentContainer)
+            end
         end
     }
 
